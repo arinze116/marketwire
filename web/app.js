@@ -276,6 +276,26 @@ function drawSparkline(svgEl, arr) {
 }
 
 // ── ④ BOARD ───────────────────────────────────────────────────────────────────
+function renderFilterChips(markets) {
+  const bar = $('filterBar');
+  if (!bar || bar.childElementCount > 0) return;
+  const mk = (label, value) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (value === 'all' ? ' is-active' : '');
+    b.textContent = label;
+    b.dataset.market = value;
+    b.addEventListener('click', () => {
+      bar.querySelectorAll('.chip').forEach(c => c.classList.toggle('is-active', c === b));
+      document.querySelectorAll('.market-panel').forEach(pn => {
+        pn.style.display = (value === 'all' || pn.dataset.market === value) ? '' : 'none';
+      });
+    });
+    return b;
+  };
+  bar.appendChild(mk('All markets', 'all'));
+  for (const m of markets) bar.appendChild(mk(m.replace(/ \(.*\)$/, ''), m));
+}
+
 function renderBoard(board, allEntries) {
   const grid = $('boardGrid');
   if (!board || board.length === 0) {
@@ -313,6 +333,7 @@ function renderBoard(board, allEntries) {
 
     const panel = document.createElement('div');
     panel.className = 'market-panel';
+    panel.dataset.market = market;
 
     // Header
     const hdr = document.createElement('div');
@@ -376,6 +397,8 @@ function renderBoard(board, allEntries) {
 
     grid.appendChild(panel);
   }
+
+  renderFilterChips([...new Set(board.map(r => r.market))]);
 
   if (grid.parentElement) grid.parentElement.scrollTop = scrollTop;
 }
