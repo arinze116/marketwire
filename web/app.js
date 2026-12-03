@@ -103,26 +103,42 @@ async function loadMeta() {
   $('webUrl').textContent = window.location.href;
 }
 
-// ── Poll ──────────────────────────────────────────────────────────────────────
+// ── Poll ─────────────────────────────────────────────────────────────────────
+// Two-phase: the board (53KB) renders panels immediately; the full history
+// (needed for ranges, movers, sparklines, feed) loads after first paint and
+// is only refetched when the entry count actually changes.
+let lastCount = -1;
+let cachedHistory = [];
 async function poll() {
   try {
-    const [bRes, hRes, fRes] = await Promise.all([
+    const [bRes, hRes] = await Promise.all([
       apiFetch('/api/board'),
       apiFetch('/health'),
-      apiFetch('/api/history'),   // no params → full log, newest first
     ]);
     if (!bRes.ok) throw new Error('board');
-    const { board }               = await bRes.json();
-    const { entries: count }      = await hRes.json();
-    const { history: allEntries } = fRes.ok ? await fRes.json() : { history: [] };
+    const { board }          = await bRes.json();
+    const { entries: count } = await hRes.json();
 
     setWireStatus(false);
     $('entryCount').textContent = count;
 
-    renderTicker(board, allEntries);
-    renderHero(allEntries);
-    renderBoard(board, allEntries);
-    renderFeed(allEntries);
+    renderBoard(board, cachedHistory);
+    renderTicker(board, cachedHistory);
+    renderHero(cachedHistory);
+    renderFeed(cachedHistory);
+
+    if (count !== lastCount) {
+      const fRes = await apiFetch('/api/history');
+      if (fRes.ok) {
+        const { history: allEntries } = await fRes.json();
+        lastCount = count;
+        cachedHistory = allEntries;
+        renderTicker(board, allEntries);
+        renderHero(allEntries);
+        renderBoard(board, allEntries);
+        renderFeed(allEntries);
+      }
+    }
   } catch {
     setWireStatus(true);
   }
@@ -283,9 +299,14 @@ function renderFilterChips(markets) {
   const bar = $('filterBar');
   if (!bar || bar.childElementCount > 0) return;
   window.__applyMarketFilter = value => {
+    let visible = 0;
     document.querySelectorAll('.market-panel').forEach(pn => {
-      pn.style.display = (value === 'all' || pn.dataset.market === value) ? '' : 'none';
+      const show = value === 'all' || pn.dataset.market === value;
+      pn.style.display = show ? '' : 'none';
+      if (show) visible++;
     });
+    const nr = $('noResults');
+    if (nr) nr.hidden = visible !== 0;
   };
   const mk = (label, value) => {
     const b = document.createElement('button');
@@ -381,14 +402,14 @@ function renderBoard(board, allEntries) {
           <span class="comm-unit">${e.unit}</span>
         </div>
         <div class="range-bar-wrap">
-          <span class="range-bar-min">₦${fmtPrice(range.min)}</span>
+          <span class="range-bar-min"><i class="rb-cap">Low</i>₦${fmtPrice(range.min)}</span>
           <div class="range-bar-track">
             <div class="range-bar-fill" style="width:${fillPct.toFixed(1)}%"></div>
           </div>
-          <span class="range-bar-max">₦${fmtPrice(range.max)}</span>
+          <span class="range-bar-max"><i class="rb-cap">High</i>₦${fmtPrice(range.max)}</span>
         </div>
         <div class="comm-row-right">
-          <span class="comm-price">₦${fmtPrice(e.price)}</span>
+          <span class="comm-price-cap">Latest</span><span class="comm-price">₦${fmtPrice(e.price)}</span>
           <span class="delta-chip ${chipClass}">${chipText}</span>
           <div class="comm-provenance">
             <span class="badge badge-${(e.via||'web').toLowerCase()}">${(e.via||'web').toUpperCase()}</span>
@@ -808,15 +829,29 @@ function prependDispatch(entry) {
   input?.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
     renderSuggest(q);
+    const nr = $('noResults');
     if (!q) {
-      const active = document.querySelector('.chip.is-active');
-      window.__applyMarketFilter?.(active?.dataset.market ?? 'all');
+      // Clearing search hands control back to the chips, reset to All.
+      document.querySelectorAll('.chip').forEach(ch =>
+        ch.classList.toggle('is-active', ch.dataset.market === 'all'));
+      if (nr) nr.hidden = true;
+      window.__applyMarketFilter?.('all');
       return;
     }
+    // Typing supersedes the chip filter — clear its highlight so the two
+    // never contradict each other.
+    document.querySelectorAll('.chip').forEach(ch => ch.classList.remove('is-active'));
+    let visible = 0;
     document.querySelectorAll('.market-panel').forEach(pn => {
       const hay = (pn.dataset.market + ' ' + pn.textContent).toLowerCase();
-      pn.style.display = hay.includes(q) ? '' : 'none';
+      const show = hay.includes(q);
+      pn.style.display = show ? '' : 'none';
+      if (show) visible++;
     });
+    if (nr) {
+      nr.hidden = visible !== 0;
+      if (visible === 0) nr.textContent = `No markets or commodities match "${input.value.trim()}".`;
+    }
   });
 
   // Sort: reorder market panels (Newest = board order, A–Z, Most active).
@@ -863,15 +898,11 @@ function prependDispatch(entry) {
       { transform: 'translate(0, 0)' },
     ], { duration: 14000, iterations: Infinity, easing: 'ease-in-out' });
     const msg = 'Prices land here first.';
-    (function typeLoop() {
-      let n = 0;
-      const typer = setInterval(() => {
-        bubble.textContent = msg.slice(0, ++n);
-        if (n >= msg.length) {
-          clearInterval(typer);
-          setTimeout(() => { bubble.textContent = ''; typeLoop(); }, 3400);
-        }
-      }, 55);
+    bubble.textContent = msg;
+    (function pulseLoop() {
+      bubble.style.opacity = '0';
+      setTimeout(() => { bubble.textContent = msg; bubble.style.opacity = '1'; }, 600);
+      setTimeout(pulseLoop, 5200);
     })();
   } else if (cursor) {
     cursor.style.display = 'none';

@@ -10,7 +10,7 @@
 
 const FUEL_URL     = 'https://nairaprice.ng/fuel';
 const LPG_URL      = 'https://naijacheck.nnamdimichael020.workers.dev/charts/depot-lpg';
-const FUEL_POLL_MS = Number(process.env.FUEL_POLL_MS) || 30 * 60 * 1000; // 30 min
+const FUEL_POLL_MS = Number(process.env.FUEL_POLL_MS) || 15 * 60 * 1000; // 15 min
 
 let _signal = {
   pms:       null,

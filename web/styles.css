@@ -1257,7 +1257,9 @@ select.slip-input option { background: #171717; color: var(--paper); }
   backdrop-filter: blur(14px);
 }
 .nav-left, .nav-right { display: flex; align-items: center; gap: 1.1rem; transition: opacity .35s; }
-body.scrolled .nav-left, body.scrolled .nav-right { opacity: 0; pointer-events: none; }
+body.scrolled .nav-left, body.scrolled .nav-right { opacity: .45; pointer-events: auto; }
+body.scrolled .nav-left:hover, body.scrolled .nav-right:hover,
+body.scrolled .nav-left:focus-within, body.scrolled .nav-right:focus-within { opacity: 1; }
 .app-icon {
   position: relative;
   width: 30px; height: 30px;
@@ -1546,3 +1548,24 @@ body.scrolled .nav-left, body.scrolled .nav-right { opacity: 0; pointer-events: 
 }
 .suggest-item .suggest-type { font-size: 11px; color: var(--dim); font-weight: 400; letter-spacing: .05em; text-transform: uppercase; }
 .suggest-item.is-active, .suggest-item:hover { background: rgba(255,255,255,.09); }
+
+/* Defect fixes: empty-search state + row figure captions */
+.no-results {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--dim);
+  font-size: 15px;
+  padding: 2.5rem 1rem;
+  margin: 0;
+}
+.rb-cap, .comm-price-cap {
+  display: block;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.comm-price-cap { text-align: right; }
