@@ -2,11 +2,11 @@
 
 /* ── Tokens ────────────────────────────────────────────────────────────── */
 :root {
-  --ink:         #070907;
-  --page:        #0D100C;
-  --panel:       #12160F;
-  --rule:        #263026;
-  --rule-strong: #3A4A38;
+  --ink:         #060706;
+  --page:        #090B09;
+  --panel:       #161B14;
+  --rule:        #2B342A;
+  --rule-strong: #45543F;
 
   --paper:    #E9EBDA;
   --dim:      #9AA48E;
@@ -28,7 +28,9 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { font-size: 15px; scroll-behavior: smooth; }
 body {
-  background: var(--page);
+  background:
+    radial-gradient(130% 55% at 50% 0%, #11160F 0%, rgba(17,22,15,0) 60%),
+    var(--page);
   color: var(--paper);
   font-family: var(--font-display);
   line-height: 1.4;
