@@ -1052,47 +1052,96 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
 ::-webkit-scrollbar-thumb:hover { background: var(--dim); }
 
 /* ─────────────────────────────────────────────────────────────────────── */
-/* MOBILE                                                                   */
+/* MOBILE — a separate composition, not a stack (design.md, 2026-12-03)     */
 /* ─────────────────────────────────────────────────────────────────────── */
 @media (max-width: 860px) {
-  .hero-row {
-    grid-template-columns: 1fr;
-    padding-inline: 1rem;
-  }
-
-  .exchange-floor { grid-template-columns: 1fr; }
-  .board-section  { border-right: none; border-bottom: 1px solid var(--rule); padding: 1rem; }
-  .wire-rail      { max-height: none; border-bottom: 1px solid var(--rule); }
-  .board-grid     { grid-template-columns: 1fr; }
-
+  /* Masthead: compress, centre, one-row clock/badges */
+  .masthead { padding-top: .9rem; }
+  .masthead-wordmark { font-size: 11.5vw; letter-spacing: .1em; }
   .dateline {
     grid-template-columns: 1fr;
     text-align: center;
-    gap: .2rem;
-    padding: .4rem .75rem;
+    gap: .25rem;
+    padding: .45rem .75rem;
   }
   .dateline-left,
   .dateline-right { text-align: center; }
+  .dateline-clock-row { justify-content: center; flex-wrap: wrap; gap: .5rem; }
+  .ticker-wrap { font-size: .78rem; }
 
-  .doors-row  { grid-template-columns: 1fr; }
-  .door       { border-right: none; border-bottom: 1px solid var(--rule); }
-  .door:last-child { border-bottom: none; }
+  /* Hero: compact market cards — content-driven height, no desktop voids */
+  .hero-row {
+    grid-template-columns: 1fr;
+    padding-inline: .75rem;
+    gap: .7rem;
+  }
+  .hero-panel {
+    padding: 1.05rem 1.1rem .85rem;
+    gap: .3rem;
+    border-radius: 12px;
+  }
+  .hero-label { font-size: .66rem; }
+  .hero-pair { font-size: 1.02rem; }
+  .hero-price { font-size: 2.3rem; }
+  .hero-delta { font-size: .86rem; }
+  .hero-sparkline { height: 30px; margin-top: .45rem; }
 
-  .slip-field--narrow { max-width: 100%; }
-
-  .closing-stamp { font-size: 22vw; height: 3.5rem; }
-
+  /* Fuel strip: 2×2 grid, source full-width beneath */
   .fuel-strip {
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: auto auto;
     margin-inline: .75rem;
+    border-radius: 12px;
   }
+  .fuel-cell { padding: .75rem .9rem .7rem; }
   .fuel-cell:nth-child(2n) { border-right: none; }
   .fuel-cell:nth-child(3),
   .fuel-cell:nth-child(4)  { border-top: 1px solid var(--rule); }
+  .fuel-price { font-size: 1.22rem; }
+  .fuel-price.awaiting { font-size: .8rem; }
   .fuel-source {
     grid-column: 1 / -1;
     border-left: none;
     border-top: 1px solid var(--rule);
+    text-align: center;
+    padding: .5rem;
   }
+
+  /* Exchange floor: board first, wire beneath */
+  .exchange-floor { grid-template-columns: 1fr; }
+  .board-section  { border-right: none; border-bottom: 1px solid var(--rule); padding: .9rem .75rem 1.1rem; }
+  .board-grid     { grid-template-columns: 1fr; gap: .7rem; }
+  .market-panel   { border-radius: 12px; padding: .85rem .9rem .7rem; }
+  .comm-row       { padding: .55rem 0; }
+  .comm-price     { font-size: 1.05rem; }
+  .range-bar-max,
+  .range-bar-min  { font-size: .6rem; }
+  .wire-rail      { max-height: none; border-bottom: 1px solid var(--rule); padding: .9rem .75rem 1.1rem; }
+  .dispatch       { padding: .6rem 0; }
+
+  /* Dispatch slip: thumb-first */
+  .dispatch-slip-wrap { padding-inline: .75rem; }
+  .slip-form { gap: .9rem; }
+  .slip-field--narrow { max-width: 100%; }
+  .slip-input { font-size: 16px; padding: .65rem 0; }
+  .slip-submit { width: 100%; min-height: 52px; font-size: .95rem; }
+
+  /* Closing stamp + doors */
+  .closing-stamp { font-size: 24vw; height: 3.2rem; }
+  .doors-row  { grid-template-columns: 1fr; }
+  .door       { border-right: none; border-bottom: 1px solid var(--rule); padding: 1.3rem 1rem 1.4rem; }
+  .door:last-child { border-bottom: none; }
+  .door-num   { font-size: 2rem; }
+  .door-cmd   { overflow-x: auto; white-space: nowrap; display: block; }
+  .footer-controls { justify-content: center; }
+  .footer-controls button { min-height: 44px; padding: .6rem 1.1rem; }
+}
+
+/* Small phones (≤480px): tighten the type scale one more step */
+@media (max-width: 480px) {
+  .hero-price { font-size: 2.05rem; }
+  .fuel-price { font-size: 1.12rem; }
+  .comm-price { font-size: .98rem; }
+  .masthead-wordmark { font-size: 12.5vw; }
+  .ticker-wrap { font-size: .72rem; }
 }

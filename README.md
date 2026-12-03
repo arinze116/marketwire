@@ -219,9 +219,18 @@ by the project manager and verified live. Everything else is Kiro's work.
 | Onitsha Main | Anambra |
 | Dawanau | Kano |
 | Bodija | Ibadan |
+| Ogbete Main | Enugu |
+| Mile 1 | Port Harcourt (Rivers) |
+| Wuse | Abuja (FCT) |
+| Terminus | Jos (Plateau) |
+| Ariaria | Aba (Abia) |
+| New Benin | Benin City (Edo) |
+| Central | Kaduna |
+| Monday Market | Maiduguri (Borno) |
 
 **Commodities:** Tomatoes (basket), Rice 50kg (bag), Onions (bag),
-Petrol (litre), Garri 25kg (bag), Palm Oil 25L (keg).
+Petrol (litre), Garri 25kg (bag), Palm Oil 25L (keg), Diesel (litre),
+Cooking Gas (kg).
 
 ---
 

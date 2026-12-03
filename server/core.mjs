@@ -15,6 +15,14 @@ export const MARKETS = [
   'Onitsha Main (Anambra)',
   'Dawanau (Kano)',
   'Bodija (Ibadan)',
+  'Ogbete Main (Enugu)',
+  'Mile 1 (Port Harcourt)',
+  'Wuse (Abuja)',
+  'Terminus (Jos)',
+  'Ariaria (Aba)',
+  'New Benin (Benin City)',
+  'Central (Kaduna)',
+  'Monday Market (Maiduguri)',
 ];
 
 export const COMMODITIES = [
@@ -96,10 +104,14 @@ export function history(entries, market, commodity) {
 }
 
 // ── Seed data ─────────────────────────────────────────────────────────────────
-// 24 pairs (4 markets × 6 commodities). Varied entry counts (4–6 per pair)
+// 96 pairs (12 markets × 8 commodities). Varied entry counts (4–6 per pair)
 // so MOST ACTIVE is unambiguous. Price paths wander: some pairs end clearly
 // UP vs their previous entry, some clearly DOWN, ensuring honest hero panels.
-// All prices are plausible Dec 2026 NGN values.
+// All prices are plausible Dec 2026 NGN values. The first four markets use
+// hand-written paths; the eight added 2026-12-03 (manager expansion, Kiro
+// capped) are generated deterministically below from regional price factors —
+// northern markets cheaper on grains/onions/tomatoes grown there, South-East
+// and South-South cheaper on palm oil, Abuja at a retail premium.
 
 const SEED_DATA = {
   // ── Mile 12 (Lagos) ──────────────────────────────────────────────────────
@@ -148,6 +160,67 @@ const SEED_DATA = {
     'Cooking Gas':   [1320, 1400, 1360, 1480, 1440],             // ends DOWN (−40)
   },
 };
+
+// ── Generated seed paths for the eight expansion markets ─────────────────────
+// Deterministic (hash-seeded LCG): same output on every boot, so tests and
+// hero panels are stable. Counts are 4–5 — never 6 — so Onitsha Tomatoes
+// (6 entries) remains the unambiguous most-active pair.
+const SEED_BASE = {
+  'Tomatoes': 4800, 'Rice 50kg': 84500, 'Onions': 20500, 'Petrol': 1300,
+  'Garri 25kg': 18000, 'Palm Oil 25L': 42500, 'Diesel': 1840, 'Cooking Gas': 1460,
+};
+const SEED_FACTORS = {
+  'Ogbete Main (Enugu)':       { 'Palm Oil 25L': 0.92, 'Tomatoes': 1.12 },
+  'Mile 1 (Port Harcourt)':    { 'Palm Oil 25L': 0.90, 'Tomatoes': 1.10, 'Petrol': 1.02 },
+  'Wuse (Abuja)':              { '*': 1.08, 'Petrol': 1.03 },
+  'Terminus (Jos)':            { 'Tomatoes': 0.82, 'Onions': 0.90, '*': 0.98 },
+  'Ariaria (Aba)':             { 'Palm Oil 25L': 0.93, 'Garri 25kg': 0.95, 'Tomatoes': 1.08 },
+  'New Benin (Benin City)':    { 'Palm Oil 25L': 0.94 },
+  'Central (Kaduna)':          { 'Onions': 0.88, 'Tomatoes': 0.90, 'Rice 50kg': 0.97, 'Petrol': 0.99 },
+  'Monday Market (Maiduguri)': { 'Onions': 0.85, 'Tomatoes': 0.88, 'Petrol': 1.05, 'Rice 50kg': 1.02 },
+};
+
+function _hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function _genPath(market, commodity) {
+  const factors = SEED_FACTORS[market] ?? {};
+  const factor = factors[commodity] ?? factors['*'] ?? 1;
+  const step = commodity === 'Petrol' || commodity === 'Diesel' || commodity === 'Cooking Gas' ? 5 : 50;
+  const target = Math.round((SEED_BASE[commodity] * factor) / step) * step;
+  // Plausibility clamps for the energy family, from verified Dec 2026 bands
+  // (nairaprice.ng national ranges, 3 Dec 2026).
+  const CLAMPS = { 'Petrol': [1150, 1420], 'Diesel': [1550, 1960], 'Cooking Gas': [1200, 1700] };
+  const clamp = CLAMPS[commodity]
+    ? (v) => Math.min(CLAMPS[commodity][1], Math.max(CLAMPS[commodity][0], v))
+    : (v) => v;
+  let state = _hashStr(market + '|' + commodity);
+  const rnd = () => { state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff; return state / 0x7fffffff; };
+  const count = 4 + (state % 2); // 4–5 entries
+  const prices = [];
+  let p = target * (1 - (rnd() * 0.05 + 0.02) * (rnd() > 0.5 ? 1 : -1));
+  for (let i = 0; i < count - 1; i++) {
+    prices.push(clamp(Math.round(p / step) * step));
+    p *= 1 + (rnd() - 0.5) * 0.07;
+  }
+  // Final entry lands on target (clamped); the last step's direction is set
+  // by hash parity so endings are mixed UP/DOWN across pairs.
+  const prev = prices[prices.length - 1];
+  const endUp = _hashStr(market + '#' + commodity) % 2 === 0;
+  const last = endUp ? Math.max(target, prev + step) : Math.min(target, prev - step);
+  prices.push(clamp(Math.round(last / step) * step));
+  return prices;
+}
+
+for (const market of Object.keys(SEED_FACTORS)) {
+  SEED_DATA[market] = {};
+  for (const commodity of Object.keys(SEED_BASE)) {
+    SEED_DATA[market][commodity] = _genPath(market, commodity);
+  }
+}
 
 const SEED_REPORTERS = ['Emeka', 'Ngozi', 'Fatima', 'Chukwudi', 'Amina', 'Biodun'];
 

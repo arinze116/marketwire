@@ -109,3 +109,19 @@ re-render (300ms). On stream error the app falls back to 10s polling.
 
 The ticker's first two items are external signals (USD/NGN from open.er-api.com,
 national petrol from nairaprice.ng), labelled SIGNAL. Neither enters the log.
+
+## Mobile composition (added 2026-12-03, user rule: desktop and mobile are designed separately)
+Desktop is designed first and completely; mobile is then composed on its own
+terms — never a thoughtless single-column stack. Mobile decisions:
+- **Hero panels become compact market cards**: content-driven height (no
+  desktop voids), price at 2.3rem, sparkline a slim 30px band, tight internal
+  rhythm (label → pair → price → delta → spark). The riser keeps its inversion.
+- **Fuel strip is a 2×2 grid** with the source line full-width beneath.
+- **Board rows keep their structure** (it is already a list) but with mobile
+  padding, 1.05rem prices and 44px-class tap comfort; panels go full-bleed
+  to the page padding.
+- **Form is thumb-first**: 16px inputs (no iOS zoom), full-width 52px submit.
+- **Masthead compresses**: wordmark ~11.5vw, meta centred, clock/badges one row.
+- Doors stack with reduced padding; command blocks scroll horizontally
+  rather than wrap. Closing stamp scales to 24vw.
+- A second breakpoint at 480px tightens prices/type for small phones.
