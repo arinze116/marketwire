@@ -959,6 +959,91 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
 }
 
 /* ─────────────────────────────────────────────────────────────────────── */
+/* FUEL WATCH STRIP                                                         */
+/* ─────────────────────────────────────────────────────────────────────── */
+.fuel-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) auto;
+  align-items: stretch;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgba(0,0,0,.35);
+  margin: 0 1.5rem 2rem;        /* left-right margin matches hero row */
+  border-radius: var(--r-panel);
+  overflow: hidden;
+}
+
+.fuel-cell {
+  padding: .9rem 1.1rem .8rem;
+  border-right: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  min-width: 0;
+}
+
+.fuel-label {
+  font-family: var(--font-data);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.fuel-unit {
+  font-weight: 400;
+  letter-spacing: .04em;
+  color: color-mix(in srgb, var(--dim) 60%, transparent);
+}
+
+.fuel-price {
+  font-family: var(--font-data);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+  line-height: 1.1;
+}
+.fuel-price.awaiting {
+  color: var(--dim);
+  font-size: .88rem;
+  font-weight: 400;
+}
+
+.fuel-range {
+  font-family: var(--font-data);
+  font-size: .68rem;
+  color: var(--dim);
+  min-height: .9em;
+}
+
+.fuel-source {
+  padding: .9rem 1rem .8rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .3rem;
+  font-family: var(--font-data);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  color: var(--dim);
+  text-transform: uppercase;
+  white-space: nowrap;
+  min-width: 0;
+  border-left: 1px solid var(--rule);
+}
+.fuel-updated {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: .04em;
+  color: color-mix(in srgb, var(--dim) 55%, transparent);
+  display: block;
+}
+
+/* ─────────────────────────────────────────────────────────────────────── */
 /* SCROLLBAR                                                                */
 /* ─────────────────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -996,4 +1081,18 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   .slip-field--narrow { max-width: 100%; }
 
   .closing-stamp { font-size: 22vw; height: 3.5rem; }
+
+  .fuel-strip {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: auto auto;
+    margin-inline: .75rem;
+  }
+  .fuel-cell:nth-child(2n) { border-right: none; }
+  .fuel-cell:nth-child(3),
+  .fuel-cell:nth-child(4)  { border-top: 1px solid var(--rule); }
+  .fuel-source {
+    grid-column: 1 / -1;
+    border-left: none;
+    border-top: 1px solid var(--rule);
+  }
 }

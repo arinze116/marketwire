@@ -98,3 +98,14 @@ The v2 composition stands. v3 is a finish pass — same structure, higher craft:
 7. **Live clock accent.** The masthead clock gets a small phosphor dot before
    it (the only decorative dot). Add a "Pause motion" toggle in the footer
    that stops the ticker and flashes (honours reduced-motion manually too).
+
+## Real-time
+
+The `/api/stream` SSE endpoint drives the wire feed flash. Every new price entry
+appended through any door (REST, telnet, MCP) is broadcast as an `event: entry`
+message to all connected clients. The browser inserts the dispatch at the top of
+the Wire rail with a 600ms phosphor flash, then debounces a board + hero
+re-render (300ms). On stream error the app falls back to 10s polling.
+
+The ticker's first two items are external signals (USD/NGN from open.er-api.com,
+national petrol from nairaprice.ng), labelled SIGNAL. Neither enters the log.

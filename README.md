@@ -1,6 +1,6 @@
 # MarketWire
 
-**One append-only log. Three interfaces. Zero divergence.**
+**Nigeria's real-time market price wire. One append-only log. Three interfaces. Zero divergence.**
 
 Nigerian commodity price board reachable simultaneously via a live web app,
 a 1980s-style telnet BBS, and the Model Context Protocol (MCP) for AI agents.
@@ -25,6 +25,17 @@ duplicated — the invariant is property-tested, not asserted.
             │
             └──────────── MCP   :8787/mcp  (AI agents)
 ```
+
+---
+
+## What's real vs simplified
+
+| Feature | Status |
+|---------|--------|
+| Real-time push | **Real** — Server-Sent Events on `/api/stream`; every append from REST, telnet, or MCP broadcasts instantly to all connected web clients |
+| FX signal (USD/NGN) | **Real** — polled from open.er-api.com every 10 minutes; shown in the ticker |
+| Fuel signal (PMS/AGO/DPK/LPG) | **Real external data** — polled from nairaprice.ng every 30 minutes; nairaprice.ng is itself a crowdsourced aggregator, labelled SIGNAL in the UI to reflect that |
+| Market prices | **Reporter-model** — seed data + live posts from humans through any interface; a reporter network is planned |
 
 ---
 
@@ -55,10 +66,12 @@ docker run -p 8787:8787 -p 2323:2323 -v $(pwd)/data:/app/data marketwire
 |--------|------|-------------|
 | `GET`  | `/health` | `{ok:true, entries:<count>}` |
 | `GET`  | `/api/board` | Current board (latest price per market/commodity) |
-| `GET`  | `/api/history?market=&commodity=` | History for one pair, newest first |
+| `GET`  | `/api/history?market=&commodity=` | History for one pair, newest first; both blank → full log |
 | `GET`  | `/api/markets` | List of supported markets |
 | `GET`  | `/api/commodities` | List of supported commodities |
 | `POST` | `/api/prices` | Post a price (`{market,commodity,price,unit,by}`) |
+| `GET`  | `/api/stream` | Server-Sent Events — `ready` on connect, `entry` on every new price (all doors), heartbeat comment every 25 s |
+| `GET`  | `/api/signals` | `{usd_ngn, updated_at, source, fuel:{pms, pms_range, ago, dpk, lpg, source, updated_at}}` — live USD→NGN rate (open.er-api.com) + national fuel prices (nairaprice.ng) |
 
 **Post example:**
 ```bash
@@ -157,15 +170,17 @@ No test framework. Plain `node`. Exits 0 on success.
 ```
 server/
   core.mjs      — MARKETS, COMMODITIES, validate(), Log, deriveBoard(), history(), seedEntries()
-  index.mjs     — HTTP server (REST + MCP mount) + Telnet server; owns the Log
+  index.mjs     — HTTP server (REST + SSE + MCP mount) + Telnet server; owns the Log; SSE broker
   telnet.mjs    — BBS session state machine
   mcp.mjs       — McpServer + four marketwire_* tools
+  fx.mjs        — USD/NGN FX polling service (open.er-api.com)
+  fuel.mjs      — Fuel price polling service (nairaprice.ng)
 web/
-  index.html    — Wire Room layout
-  styles.css    — Design tokens, Wire Room theme
-  app.js        — Live board, wire feed, post form, history drawer, polling
+  index.html    — Wire Room layout (v3)
+  styles.css    — Design tokens, Night Exchange theme (v3)
+  app.js        — Live board, real-time SSE feed, FX ticker, post form, history drawer
 tests/
-  equivalence.test.mjs — unit + differential fuzz tests
+  equivalence.test.mjs — unit + differential fuzz + SSE stream integration tests
 data/
   log.jsonl     — append-only price log (created at runtime)
 Dockerfile
@@ -186,6 +201,13 @@ technical constraints (Node.js modules only, no framework, `@modelcontextprotoco
 only dependency). Kiro read all spec files before writing a single line,
 implemented every task in dependency order, ran the test suite to exit 0, then
 performed a live smoke test of REST, telnet, and MCP before finishing.
+Subsequent iterations (design v2/v3, real-time streaming, live signals) were
+also built by Kiro CLI from manager-written briefs against the same specs and
+steering. One disclosed exception: on 3 Dec 2026 Kiro's free-tier monthly
+usage limit was reached, and a single robustness hotfix to the fuel-signal
+parser in `server/fuel.mjs` (label-anchored extraction with plausibility
+bands, after a bare number hunt mistook a prose year for a price) was applied
+by the project manager and verified live. Everything else is Kiro's work.
 
 ---
 

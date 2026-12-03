@@ -18,12 +18,14 @@ export const MARKETS = [
 ];
 
 export const COMMODITIES = [
-  { name: 'Tomatoes',    unit: 'basket' },
-  { name: 'Rice 50kg',   unit: 'bag'    },
-  { name: 'Onions',      unit: 'bag'    },
-  { name: 'Petrol',      unit: 'litre'  },
-  { name: 'Garri 25kg',  unit: 'bag'    },
-  { name: 'Palm Oil 25L',unit: 'keg'    },
+  { name: 'Tomatoes',     unit: 'basket' },
+  { name: 'Rice 50kg',    unit: 'bag'    },
+  { name: 'Onions',       unit: 'bag'    },
+  { name: 'Petrol',       unit: 'litre'  },
+  { name: 'Garri 25kg',   unit: 'bag'    },
+  { name: 'Palm Oil 25L', unit: 'keg'    },
+  { name: 'Diesel',       unit: 'litre'  },
+  { name: 'Cooking Gas',  unit: 'kg'     },
 ];
 
 export const COMMODITY_NAMES = COMMODITIES.map(c => c.name);
@@ -103,39 +105,47 @@ const SEED_DATA = {
   // ── Mile 12 (Lagos) ──────────────────────────────────────────────────────
   'Mile 12 (Lagos)': {
     //                       [oldest … newest]   count=5 → most active candidate
-    'Tomatoes':     [4200, 4500, 4350, 4700, 5100],   // ends UP  (+400)
-    'Rice 50kg':    [82000, 84000, 83000, 85500],      // ends UP  (+2500)
-    'Onions':       [20000, 21500, 22500, 21000, 20500, 19800], // ends DOWN (−200)
-    'Petrol':       [1120, 1150, 1130, 1160],          // ends UP  (+30)
-    'Garri 25kg':   [17000, 18500, 17800, 19000, 18200],       // ends DOWN (−800)
-    'Palm Oil 25L': [40000, 42000, 41500, 43000],      // ends UP  (+1500)
+    'Tomatoes':      [4200, 4500, 4350, 4700, 5100],           // ends UP  (+400)
+    'Rice 50kg':     [82000, 84000, 83000, 85500],              // ends UP  (+2500)
+    'Onions':        [20000, 21500, 22500, 21000, 20500, 19800],// ends DOWN (−200)
+    'Petrol':        [1180, 1220, 1200, 1260, 1310],            // ends UP  (+50); Dec 2026 band
+    'Garri 25kg':    [17000, 18500, 17800, 19000, 18200],       // ends DOWN (−800)
+    'Palm Oil 25L':  [40000, 42000, 41500, 43000],              // ends UP  (+1500)
+    'Diesel':        [1750, 1820, 1780, 1870, 1840],            // ends DOWN (−30)
+    'Cooking Gas':   [1350, 1420, 1380, 1500, 1460],            // ends DOWN (−40)
   },
   // ── Onitsha Main (Anambra) ───────────────────────────────────────────────
   'Onitsha Main (Anambra)': {
-    'Tomatoes':     [3900, 4200, 4100, 4500, 4300, 4800], // ends UP (+300) — 6 entries: MOST ACTIVE
-    'Rice 50kg':    [81000, 83000, 82500, 84000],     // ends UP  (+1500)
-    'Onions':       [19000, 20500, 21000, 19500],     // ends DOWN (−1500)
-    'Petrol':       [1110, 1140, 1125, 1150, 1135],   // ends DOWN (−15)
-    'Garri 25kg':   [16000, 17500, 17000, 18000],     // ends UP  (+1000)
-    'Palm Oil 25L': [39000, 40500, 41000, 40000, 39500], // ends DOWN (−500)
+    'Tomatoes':      [3900, 4200, 4100, 4500, 4300, 4800],      // ends UP (+300) — 6 entries: MOST ACTIVE
+    'Rice 50kg':     [81000, 83000, 82500, 84000],               // ends UP  (+1500)
+    'Onions':        [19000, 20500, 21000, 19500],               // ends DOWN (−1500)
+    'Petrol':        [1160, 1200, 1185, 1240, 1225],             // ends DOWN (−15)
+    'Garri 25kg':    [16000, 17500, 17000, 18000],               // ends UP  (+1000)
+    'Palm Oil 25L':  [39000, 40500, 41000, 40000, 39500],        // ends DOWN (−500)
+    'Diesel':        [1720, 1800, 1760, 1830, 1890],             // ends UP  (+60)
+    'Cooking Gas':   [1300, 1380, 1350, 1430, 1480],             // ends UP  (+50)
   },
   // ── Dawanau (Kano) ───────────────────────────────────────────────────────
   'Dawanau (Kano)': {
-    'Tomatoes':     [3600, 3900, 3750, 4100],         // ends UP  (+350)
-    'Rice 50kg':    [80000, 82000, 81500, 80000],     // ends DOWN (−1500)
-    'Onions':       [17500, 19000, 18000, 19500, 18800], // ends DOWN (−700)
-    'Petrol':       [1100, 1130, 1115, 1140],         // ends UP  (+25)
-    'Garri 25kg':   [16500, 17000, 17800, 17200, 18000], // ends UP  (+800)
-    'Palm Oil 25L': [43000, 45000, 44000, 46000],     // ends UP  (+2000)
+    'Tomatoes':      [3600, 3900, 3750, 4100],                   // ends UP  (+350)
+    'Rice 50kg':     [80000, 82000, 81500, 80000],               // ends DOWN (−1500)
+    'Onions':        [17500, 19000, 18000, 19500, 18800],        // ends DOWN (−700)
+    'Petrol':        [1150, 1200, 1175, 1250, 1300],             // ends UP  (+50)
+    'Garri 25kg':    [16500, 17000, 17800, 17200, 18000],        // ends UP  (+800)
+    'Palm Oil 25L':  [43000, 45000, 44000, 46000],               // ends UP  (+2000)
+    'Diesel':        [1710, 1770, 1740, 1810, 1780],             // ends DOWN (−30)
+    'Cooking Gas':   [1310, 1370, 1420, 1390, 1450],             // ends UP  (+60)
   },
   // ── Bodija (Ibadan) ──────────────────────────────────────────────────────
   'Bodija (Ibadan)': {
-    'Tomatoes':     [4100, 4400, 4600, 4300, 4700],   // ends UP  (+400)
-    'Rice 50kg':    [81500, 83000, 84500, 83000],     // ends DOWN (−1500)
-    'Onions':       [20000, 21500, 20800, 22000],     // ends UP  (+1200)
-    'Petrol':       [1115, 1145, 1130, 1155, 1140],   // ends DOWN (−15)
-    'Garri 25kg':   [17000, 18000, 17500, 19000, 18500], // ends DOWN (−500)
-    'Palm Oil 25L': [40500, 42000, 41000, 43500],     // ends UP  (+2500)
+    'Tomatoes':      [4100, 4400, 4600, 4300, 4700],             // ends UP  (+400)
+    'Rice 50kg':     [81500, 83000, 84500, 83000],               // ends DOWN (−1500)
+    'Onions':        [20000, 21500, 20800, 22000],               // ends UP  (+1200)
+    'Petrol':        [1170, 1210, 1195, 1260, 1245],             // ends DOWN (−15)
+    'Garri 25kg':    [17000, 18000, 17500, 19000, 18500],        // ends DOWN (−500)
+    'Palm Oil 25L':  [40500, 42000, 41000, 43500],               // ends UP  (+2500)
+    'Diesel':        [1730, 1800, 1850, 1810, 1870],             // ends UP  (+60)
+    'Cooking Gas':   [1320, 1400, 1360, 1480, 1440],             // ends DOWN (−40)
   },
 };
 

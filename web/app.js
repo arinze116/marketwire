@@ -1,8 +1,8 @@
 /**
- * MarketWire — The Night Exchange (design v3)
- * All behaviour preserved: live polling (10s), feed fix, history-based deltas,
- * post form with named refusals, history drawer, via badges, provenance.
- * v3 additions: motion toggle (item ⑦).
+ * MarketWire — The Night Exchange (design v3, real-time edition)
+ * Real-time: EventSource on /api/stream pushes new entries instantly.
+ * Fallback: 10s polling if EventSource errors or is unavailable.
+ * FX: USD/NGN rate from /api/signals shown as first ticker item.
  */
 
 // ── API base ──────────────────────────────────────────────────────────────────
@@ -15,6 +15,9 @@ let markets     = [];
 let commodities = [];
 let lastFeed    = [];
 let seenSeqs    = new Set();
+let usdNgn      = null;    // FX rate, null until first fetch
+let fuelPms     = null;    // Petrol signal price, null until first fetch
+let usePolling  = false;   // set true if EventSource fails
 
 const $ = id => document.getElementById(id);
 
@@ -157,7 +160,21 @@ function renderTicker(board, allEntries) {
 
   const pairMap = buildPairMap(allEntries);
 
-  const segments = board.map(e => {
+  // FX item — permanent first segment when rate is available
+  const fxSegment = usdNgn
+    ? `<span class="ticker-sep">◈</span> `
+      + `<span>USD/NGN</span> `
+      + `<span class="ticker-price"> ₦${fmtPrice(usdNgn)}</span> `
+    : '';
+
+  // Petrol signal item
+  const pmsSegment = fuelPms
+    ? `<span class="ticker-sep">◈</span> `
+      + `<span>PETROL SIGNAL</span> `
+      + `<span class="ticker-price"> ₦${fmtPrice(fuelPms)}/L</span> `
+    : '';
+
+  const pairSegments = board.map(e => {
     const key = `${e.market}|${e.commodity}`;
     const arr  = pairMap.get(key) ?? [e];
     const { delta } = pairDelta(arr);
@@ -176,7 +193,7 @@ function renderTicker(board, allEntries) {
          + ` `;
   }).join('');
 
-  const content = segments + segments; // double for seamless loop
+  const segments = fxSegment + pmsSegment + pairSegments;
   $('tickerInner').innerHTML = segments;
   $('tickerClone').innerHTML = segments;
 }
@@ -545,9 +562,128 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
   });
 }
 
+// ── FX + FUEL SIGNALS ────────────────────────────────────────────────────────
+async function fetchSignals() {
+  try {
+    const res  = await apiFetch('/api/signals');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.usd_ngn) usdNgn = data.usd_ngn;
+    if (data.fuel)    renderFuelStrip(data.fuel);
+    if (data.fuel?.pms) fuelPms = data.fuel.pms;
+  } catch { /* non-critical */ }
+}
+
+function renderFuelStrip(fuel) {
+  if (!fuel) return;
+
+  function setCell(priceId, rangeId, value, range) {
+    const pEl = $(priceId);
+    const rEl = $(rangeId);
+    if (!pEl) return;
+    if (value) {
+      pEl.textContent = `₦${fmtPrice(value)}`;
+      pEl.className   = 'fuel-price';
+    } else {
+      pEl.textContent = '— AWAITING FEED';
+      pEl.className   = 'fuel-price awaiting';
+    }
+    if (rEl) rEl.textContent = range ? `Range: ₦${range}` : '';
+  }
+
+  setCell('fuelPmsPrice', 'fuelPmsRange', fuel.pms, fuel.pms_range);
+  setCell('fuelAgoPrice', 'fuelAgoRange', fuel.ago, null);
+  setCell('fuelDpkPrice', 'fuelDpkRange', fuel.dpk, null);
+  setCell('fuelLpgPrice', 'fuelLpgRange', fuel.lpg, null);
+
+  const updEl = $('fuelUpdated');
+  if (updEl && fuel.updated_at) {
+    updEl.textContent = 'Updated ' + fmtTime(fuel.updated_at);
+  }
+}
+
+// ── REAL-TIME STREAM ─────────────────────────────────────────────────────────
+// Debounce: batch rapid pushes (e.g. telnet flood) into one board refresh.
+let refreshTimer = null;
+function scheduleRefresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => poll(), 300);
+}
+
+function openStream() {
+  if (typeof EventSource === 'undefined') { usePolling = true; return; }
+
+  const es = new EventSource(API_BASE + '/api/stream');
+
+  es.addEventListener('ready', () => {
+    // Stream is live; polling continues as backup but won't double-render
+    // since renderFeed/renderBoard are idempotent on the same data.
+  });
+
+  es.addEventListener('entry', ev => {
+    try {
+      const entry = JSON.parse(ev.data);
+      // Immediately prepend to feed with flash, then refresh board+hero
+      prependDispatch(entry);
+      scheduleRefresh();
+    } catch { /* malformed — ignore */ }
+  });
+
+  es.onerror = () => {
+    // On error, fall back to polling; EventSource will retry automatically
+    // but we ensure the poll interval is active.
+    usePolling = true;
+    es.close();
+    console.warn('[MarketWire] SSE stream error — falling back to polling');
+  };
+}
+
+/** Prepend a single new dispatch to the wire feed with the flash animation. */
+function prependDispatch(entry) {
+  const feed = $('wireFeed');
+  const empty = feed.querySelector('.wire-empty');
+  if (empty) feed.innerHTML = '';
+
+  if (seenSeqs.has(entry.seq)) return; // already shown
+  seenSeqs.add(entry.seq);
+
+  const div = document.createElement('div');
+  div.className = 'dispatch';
+  div.innerHTML = `
+    <div class="dispatch-time">${fmtTime(entry.at)}</div>
+    <div class="dispatch-body">
+      <div class="dispatch-headline">${entry.market} — ${entry.commodity}</div>
+      <div class="dispatch-detail">
+        <span class="dispatch-price">₦${fmtPrice(entry.price)} ${entry.unit}</span>
+        <span class="badge badge-${(entry.via||'web').toLowerCase()}">${(entry.via||'web').toUpperCase()}</span>
+        <span>${entry.by || 'anon'}</span>
+      </div>
+    </div>
+  `;
+
+  // Flash this new entry
+  requestAnimationFrame(() => div.classList.add('flash'));
+  div.addEventListener('animationend', () => div.classList.remove('flash'), { once: true });
+
+  feed.insertBefore(div, feed.firstChild);
+
+  // Keep at most 40 dispatches in the DOM
+  while (feed.children.length > 40) feed.removeChild(feed.lastChild);
+}
+
 // ── BOOT ──────────────────────────────────────────────────────────────────────
 (async () => {
   await loadMeta();
+  await fetchSignals();
   await poll();
-  setInterval(poll, 10_000);
+
+  // Open SSE stream for real-time push
+  openStream();
+
+  // Polling runs regardless: as the primary if SSE fails, as a catch-all backup
+  // that reconciles any entries the stream might have missed (reconnects, etc.)
+  setInterval(async () => {
+    await fetchSignals();
+    await poll();
+  }, 10_000);
 })();

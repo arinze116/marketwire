@@ -484,6 +484,140 @@ for (const [key, text] of Object.entries(REFUSALS)) {
 // All four named refusals are defined
 assertEqual(Object.keys(REFUSALS).sort(), ['COMMODITY', 'MARKET', 'PRICE', 'UNIT'].sort(), 'all four named refusals defined');
 
+// ── 9. SSE stream — entry event fires after POST ──────────────────────────────
+// Starts a real HTTP server on an ephemeral port, opens an SSE connection,
+// posts a price, and asserts the entry event arrives within 2 seconds.
+
+section('SSE stream — entry event after POST');
+
+await (async () => {
+  // Dynamically import what we need for a real server
+  const { createServer } = await import('node:http');
+  const { createServer: createNet } = await import('node:net');
+
+  // Minimal instrumented-log + SSE broker (mirrors index.mjs logic)
+  const dir  = mkdtempSync(join(tmpdir(), 'mw-sse-'));
+  const path = join(dir, 'log.jsonl');
+  const log  = new Log(path);
+  log.seedIfEmpty(Date.now());
+
+  const sseClients = new Set();
+  function emitEntry(entry) {
+    const data = `event: entry\ndata: ${JSON.stringify(entry)}\n\n`;
+    for (const c of sseClients) { try { c.write(data); } catch { /**/ } }
+  }
+
+  const server = createServer((req, res) => {
+    const url  = new URL(req.url, 'http://localhost');
+    const p    = url.pathname;
+    const cors = { 'Access-Control-Allow-Origin': '*' };
+
+    if (p === '/api/stream') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...cors });
+      res.write('event: ready\ndata: {}\n\n');
+      sseClients.add(res);
+      req.on('close', () => sseClients.delete(res));
+      return;
+    }
+
+    if (p === '/api/prices' && req.method === 'POST') {
+      const chunks = [];
+      req.on('data', c => chunks.push(c));
+      req.on('end', () => {
+        try {
+          const body   = JSON.parse(Buffer.concat(chunks).toString());
+          const result = log.append({ ...body, via: 'web' });
+          if (result.refusal) {
+            const payload = JSON.stringify({ refusal: result.refusal });
+            res.writeHead(422, { 'Content-Type': 'application/json', ...cors });
+            res.end(payload);
+            return;
+          }
+          emitEntry(result.entry);
+          const payload = JSON.stringify({ entry: result.entry });
+          res.writeHead(201, { 'Content-Type': 'application/json', ...cors });
+          res.end(payload);
+        } catch {
+          res.writeHead(400); res.end('{}');
+        }
+      });
+      return;
+    }
+
+    res.writeHead(404); res.end('{}');
+  });
+
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address();
+  const BASE = `http://127.0.0.1:${port}`;
+
+  let eventReceived = false;
+  let receivedSeq   = null;
+
+  // Open SSE connection using native fetch (Node 18+)
+  const ac = new AbortController();
+  const streamPromise = fetch(`${BASE}/api/stream`, { signal: ac.signal })
+    .then(async res => {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        if (buf.includes('event: entry')) {
+          // Parse the SSE event block that contains 'event: entry'.
+          // The buffer may contain the prior 'ready' event too, so find
+          // the data: line that immediately follows 'event: entry', not
+          // just the first data: line in the buffer.
+          const lines = buf.split('\n');
+          for (let i = 0; i < lines.length; i++) {
+            if (lines[i].trim() === 'event: entry' && lines[i + 1]?.startsWith('data:')) {
+              const entry = JSON.parse(lines[i + 1].slice(5).trim());
+              eventReceived = true;
+              receivedSeq   = entry.seq;
+              break;
+            }
+          }
+          break;
+        }
+      }
+    })
+    .catch(() => { /* aborted — normal */ });
+
+  // Give the SSE connection a moment to establish
+  await new Promise(r => setTimeout(r, 100));
+
+  // POST a valid price
+  const postRes = await fetch(`${BASE}/api/prices`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      market:    MARKETS[0],
+      commodity: COMMODITY_NAMES[0],
+      price:     5500,
+      unit:      'basket',
+      by:        'SSE-Test',
+    }),
+  });
+  const postBody = await postRes.json();
+
+  // Wait up to 2 s for the SSE event
+  const deadline = Date.now() + 2000;
+  while (!eventReceived && Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 50));
+  }
+
+  ac.abort();
+  await streamPromise;
+  await new Promise(r => server.close(r));
+  rmSync(dir, { recursive: true });
+
+  assert(postRes.status === 201, 'SSE test: POST returns 201');
+  assert(eventReceived, 'SSE stream emits entry event within 2s of POST');
+  assert(receivedSeq === postBody?.entry?.seq, 'SSE entry seq matches POST response seq');
+})();
+
 // ── Summary ───────────────────────────────────────────────────────────────────
 
 console.log(`\n${'═'.repeat(64)}`);
