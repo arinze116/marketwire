@@ -109,6 +109,7 @@ async function loadMeta() {
 // is only refetched when the entry count actually changes.
 let lastCount = -1;
 let cachedHistory = [];
+let activeQuery = '';
 async function poll() {
   try {
     const [bRes, hRes] = await Promise.all([
@@ -120,7 +121,9 @@ async function poll() {
     const { entries: count } = await hRes.json();
 
     setWireStatus(false);
+    setSnapshotNote(null);
     $('entryCount').textContent = count;
+    lastBoard = board;
 
     renderBoard(board, cachedHistory);
     renderTicker(board, cachedHistory);
@@ -137,10 +140,14 @@ async function poll() {
         renderHero(allEntries);
         renderBoard(board, allEntries);
         renderFeed(allEntries);
+        saveSnapshot();
       }
     }
   } catch {
     setWireStatus(true);
+    if (lastBoard.length) {
+      setSnapshotNote('Connection lost — showing the last known prices. They will refresh the moment you are back online.');
+    }
   }
 }
 
@@ -297,7 +304,10 @@ function drawSparkline(svgEl, arr) {
 // ── ④ BOARD ───────────────────────────────────────────────────────────────────
 function renderFilterChips(markets) {
   const bar = $('filterBar');
-  if (!bar || bar.childElementCount > 0) return;
+  if (!bar) return;
+  if (bar.childElementCount > 0 && bar.dataset.count === String(markets.length)) return;
+  bar.innerHTML = '';
+  bar.dataset.count = String(markets.length);
   window.__applyMarketFilter = value => {
     let visible = 0;
     document.querySelectorAll('.market-panel').forEach(pn => {
@@ -354,7 +364,8 @@ function renderBoard(board, allEntries) {
 
   const commOrder = commodities.map(c => typeof c === 'string' ? c : c.name);
 
-  for (const market of markets) {
+  const marketList = markets.length ? markets : [...grouped.keys()];
+  for (const market of marketList) {
     const rows = grouped.get(market);
     if (!rows || rows.length === 0) continue;
 
@@ -391,7 +402,8 @@ function renderBoard(board, allEntries) {
       if (delta < 0) { chipClass = 'down'; chipText = `▼ ${fmtPrice(Math.abs(delta))}`; }
 
       const row = document.createElement('div');
-      row.className = 'comm-row';
+      row.className = 'comm-row' + (activeQuery && e.commodity.toLowerCase().includes(activeQuery) ? ' row-hit' : '');
+      row.dataset.commodity = e.commodity;
       row.tabIndex  = 0;
       row.setAttribute('role', 'button');
       row.setAttribute('aria-label', `${e.commodity} history`);
@@ -614,6 +626,8 @@ async function fetchSignals() {
     const res  = await apiFetch('/api/signals');
     if (!res.ok) return;
     const data = await res.json();
+    lastSignals = data;
+    saveSnapshot();
     if (data.usd_ngn) usdNgn = data.usd_ngn;
     if (data.fuel)    renderFuelStrip(data.fuel);
     if (data.fuel?.pms) fuelPms = data.fuel.pms;
@@ -670,6 +684,9 @@ function openStream() {
   es.addEventListener('entry', ev => {
     try {
       const entry = JSON.parse(ev.data);
+      if (!cachedHistory.some(e => e.seq === entry.seq)) {
+        cachedHistory = [entry, ...cachedHistory];
+      }
       // Immediately prepend to feed with flash, then refresh board+hero
       prependDispatch(entry);
       scheduleRefresh();
@@ -718,9 +735,64 @@ function prependDispatch(entry) {
   while (feed.children.length > 40) feed.removeChild(feed.lastChild);
 }
 
+// ── OFFLINE SNAPSHOT ─────────────────────────────────────────────────────────
+// The last good board is kept in localStorage. If the network is down (or
+// slow) at load, the app opens on those prices — clearly labelled with their
+// age — instead of an empty shell, and live data replaces them the moment
+// the connection returns.
+let lastBoard = [];
+let lastSignals = null;
+const SNAPSHOT_KEY = 'marketwire-snapshot-v1';
+
+function saveSnapshot() {
+  if (!lastBoard.length) return;
+  try {
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
+      at: Date.now(),
+      board: lastBoard,
+      history: cachedHistory.slice(0, 300),
+      signals: lastSignals,
+    }));
+  } catch { /* storage full/unavailable — non-critical */ }
+}
+
+function setSnapshotNote(text) {
+  const note = $('snapshotNote');
+  if (!note) return;
+  note.hidden = !text;
+  if (text) note.textContent = text;
+}
+
+function restoreSnapshot() {
+  let snap = null;
+  try { snap = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || 'null'); } catch { /* ignore */ }
+  if (!snap?.board?.length) return false;
+  lastBoard = snap.board;
+  cachedHistory = snap.history ?? [];
+  renderBoard(snap.board, cachedHistory);
+  renderTicker(snap.board, cachedHistory);
+  renderHero(cachedHistory);
+  renderFeed(cachedHistory);
+  if (snap.signals) {
+    lastSignals = snap.signals;
+    if (snap.signals.usd_ngn) usdNgn = snap.signals.usd_ngn;
+    if (snap.signals.fuel) renderFuelStrip(snap.signals.fuel);
+    if (snap.signals.fuel?.pms) fuelPms = snap.signals.fuel.pms;
+  }
+  const when = new Date(snap.at).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' });
+  setSnapshotNote(`Showing last known prices from ${when} — live data will replace them the moment your connection is back.`);
+  return true;
+}
+
+addEventListener('online', () => { fetchSignals(); poll(); });
+addEventListener('offline', () => {
+  setSnapshotNote('You are offline — showing the last known prices. They will refresh the moment your connection returns.');
+});
+
 // ── BOOT ──────────────────────────────────────────────────────────────────────
 (async () => {
-  await loadMeta();
+  restoreSnapshot();
+  try { await loadMeta(); } catch { /* offline — snapshot stays on screen */ }
   await fetchSignals();
   await poll();
 
@@ -753,6 +825,7 @@ function prependDispatch(entry) {
   // Suggestions while typing: markets + commodities, keyboard navigable.
   const suggestBox = $('searchSuggest');
   let suggestItems = [];
+  // (activeQuery is declared with the poll state above)
   let suggestIdx = -1;
   const shortName = n => n.replace(/ \(.*\)$/, '');
   function suggestionPool() {
@@ -780,6 +853,10 @@ function prependDispatch(entry) {
       input.dispatchEvent(new Event('input'));
       closeSuggest();
       input.focus();
+      setTimeout(() => {
+        document.querySelector('.comm-row.row-hit')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
     }
   }
   function renderSuggest(q) {
@@ -828,10 +905,12 @@ function prependDispatch(entry) {
 
   input?.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
+    activeQuery = q;
     renderSuggest(q);
     const nr = $('noResults');
     if (!q) {
       // Clearing search hands control back to the chips, reset to All.
+      document.querySelectorAll('.comm-row').forEach(r => r.classList.remove('row-hit'));
       document.querySelectorAll('.chip').forEach(ch =>
         ch.classList.toggle('is-active', ch.dataset.market === 'all'));
       if (nr) nr.hidden = true;
@@ -841,6 +920,8 @@ function prependDispatch(entry) {
     // Typing supersedes the chip filter — clear its highlight so the two
     // never contradict each other.
     document.querySelectorAll('.chip').forEach(ch => ch.classList.remove('is-active'));
+    document.querySelectorAll('.comm-row').forEach(r =>
+      r.classList.toggle('row-hit', !!r.dataset.commodity && r.dataset.commodity.toLowerCase().includes(q)));
     let visible = 0;
     document.querySelectorAll('.market-panel').forEach(pn => {
       const hay = (pn.dataset.market + ' ' + pn.textContent).toLowerCase();

@@ -1569,3 +1569,19 @@ body.scrolled .nav-left:focus-within, body.scrolled .nav-right:focus-within { op
   line-height: 1.5;
 }
 .comm-price-cap { text-align: right; }
+
+/* Search row highlight + offline snapshot note */
+.comm-row.row-hit {
+  background: rgba(242,169,59,.10);
+  box-shadow: inset 0 0 0 1px rgba(242,169,59,.5);
+  border-radius: 12px;
+}
+.snapshot-note {
+  margin: 0 0 1rem;
+  padding: .65rem .9rem;
+  border-radius: 12px;
+  background: rgba(242,169,59,.12);
+  color: var(--amber, #f2a93b);
+  font-size: 13px;
+  line-height: 1.45;
+}
