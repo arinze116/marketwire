@@ -1,17 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MarketWire — Nigerian Price Board</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MarketWire — Live Nigerian Market Prices</title>
+<meta name="description" content="One append-only log of Nigerian market prices behind three doors: web, telnet BBS and MCP. Published the second a price lands.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-  <!-- ① TICKER TAPE ─────────────────────────────────────────────────────── -->
+  <!-- TICKER TAPE (slim live data line) ──────────────────────────────── -->
   <div class="ticker-wrap" aria-hidden="true">
     <div class="ticker-track" id="tickerTrack">
       <span class="ticker-inner" id="tickerInner">Loading…</span>
@@ -19,33 +20,56 @@
     </div>
   </div>
 
-  <!-- ② MASTHEAD ───────────────────────────────────────────────────────── -->
-  <header class="masthead">
-    <div class="masthead-rule-top"></div>
-    <div class="masthead-wordmark">MARKETWIRE</div>
-    <div class="masthead-rule-double"></div>
-    <div class="dateline">
-      <span class="dateline-left">LAGOS&ensp;·&ensp;<span id="datelineFull"></span></span>
-      <span class="dateline-centre">THREE DOORS · ONE LOG</span>
-      <span class="dateline-right"><span id="entryCount">—</span> DISPATCHES FILED</span>
-    </div>
-    <div class="dateline dateline-clock-row">
-      <span class="dateline-left wire-status-wrap"><span class="wire-status" id="wireStatus"></span></span>
-      <span class="dateline-centre clock-wrap">
-        <!-- ⑦ phosphor dot before the clock (only decorative dot on page) -->
-        <span class="clock-dot" aria-hidden="true">●</span>
-        <span class="clock" id="clock">00:00:00 WAT</span>
+  <!-- NAV ─────────────────────────────────────────────────────────────── -->
+  <nav class="topnav" aria-label="Main">
+    <div class="nav-left">
+      <span class="app-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"><path d="M4 20V11M9.5 20V5M15 20v-6M20 20H3"/></svg>
       </span>
-      <span class="dateline-right">WEB · TELNET · MCP</span>
+      <a class="nav-tab is-active" href="#gallery">Board</a>
+      <a class="nav-tab" href="#wireCard">Wire</a>
+      <a class="nav-tab" href="#post">Post</a>
+      <a class="nav-tab" href="#doors">Doors</a>
+    </div>
+    <label class="search-pill">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      <input id="searchInput" type="text" placeholder="Search" autocomplete="off" aria-label="Search markets and commodities">
+      <kbd>⌘K</kbd>
+    </label>
+    <div class="nav-right">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span class="live-count" id="entryCount">—</span>
+      <a class="btn-white" href="#post">Post a price</a>
+    </div>
+  </nav>
+
+  <!-- HERO ────────────────────────────────────────────────────────────── -->
+  <header class="hero">
+    <div class="hero-badge"><span id="heroBadge">Dispatches filed</span></div>
+    <h1 class="hero-h1">Live Nigerian market prices</h1>
+    <p class="hero-sub">A library of <strong>prices from 12 markets</strong> — one append-only log behind <strong>three doors</strong>, updated the second a price lands.</p>
+    <a class="btn-white btn-hero" href="#post">Post a price</a>
+    <div class="hero-meta">LAGOS · <span id="datelineFull"></span> · <span class="clock" id="clock">00:00:00 WAT</span></div>
+    <div class="fake-cursor" id="fakeCursor" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width="1"><path d="M5 3l14 7-6.5 1.5L9 18 5 3z"/></svg>
+      <span class="cursor-bubble" id="cursorBubble"></span>
     </div>
   </header>
 
-  <!-- ③ HERO ROW ───────────────────────────────────────────────────────── -->
-  <!-- phosphor glow lives as ::before on .hero-row-wrap -->
-  <div class="hero-row-wrap">
-    <section class="hero-row" aria-label="Market movers">
+  <!-- FILTER ROW ──────────────────────────────────────────────────────── -->
+  <div class="filter-row">
+    <div class="filter-bar" id="filterBar" aria-label="Filter by market"></div>
+    <select id="sortSelect" class="sort-select" aria-label="Sort markets">
+      <option value="default">Newest</option>
+      <option value="az">A–Z</option>
+      <option value="active">Most active</option>
+    </select>
+  </div>
 
-      <!-- BIGGEST RISER — inverted (phosphor bg, ink text) -->
+  <!-- GALLERY (masonry of our cards) ──────────────────────────────────── -->
+  <main class="gallery" id="gallery">
+
+    <section class="hero-row" aria-label="Market movers">
       <div class="hero-panel hero-panel--riser" id="heroBigRiser">
         <div class="hero-label">BIGGEST RISER</div>
         <div class="hero-pair" id="heroRiserPair">—</div>
@@ -69,65 +93,59 @@
         <div class="hero-delta" id="heroActiveDelta"></div>
         <svg class="hero-sparkline" id="heroActiveSparkline" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"></svg>
       </div>
-
     </section>
-  </div>
 
-  <!-- FUEL WATCH STRIP ───────────────────────────────────────────────── -->
-  <div class="fuel-strip" id="fuelStrip" aria-label="Fuel price signals">
-    <div class="fuel-cell" id="fuelPms">
-      <div class="fuel-label">PETROL  <span class="fuel-unit">/ litre</span></div>
-      <div class="fuel-price" id="fuelPmsPrice">— AWAITING FEED</div>
-      <div class="fuel-range" id="fuelPmsRange"></div>
+    <div class="fuel-strip" id="fuelStrip" aria-label="Fuel price signals">
+      <div class="fuel-cell" id="fuelPms">
+        <div class="fuel-label">PETROL  <span class="fuel-unit">/ litre</span></div>
+        <div class="fuel-price" id="fuelPmsPrice">— AWAITING FEED</div>
+        <div class="fuel-range" id="fuelPmsRange"></div>
+      </div>
+      <div class="fuel-cell" id="fuelAgo">
+        <div class="fuel-label">DIESEL  <span class="fuel-unit">/ litre</span></div>
+        <div class="fuel-price" id="fuelAgoPrice">— AWAITING FEED</div>
+        <div class="fuel-range" id="fuelAgoRange"></div>
+      </div>
+      <div class="fuel-cell" id="fuelDpk">
+        <div class="fuel-label">KEROSENE  <span class="fuel-unit">/ litre</span></div>
+        <div class="fuel-price" id="fuelDpkPrice">— AWAITING FEED</div>
+        <div class="fuel-range" id="fuelDpkRange"></div>
+      </div>
+      <div class="fuel-cell" id="fuelLpg">
+        <div class="fuel-label">COOKING GAS  <span class="fuel-unit">/ kg</span></div>
+        <div class="fuel-price" id="fuelLpgPrice">— AWAITING FEED</div>
+        <div class="fuel-range" id="fuelLpgRange"></div>
+      </div>
+      <div class="fuel-source">
+        SIGNAL · NAIRAPRICE.NG
+        <span class="fuel-updated" id="fuelUpdated"></span>
+      </div>
     </div>
-    <div class="fuel-cell" id="fuelAgo">
-      <div class="fuel-label">DIESEL  <span class="fuel-unit">/ litre</span></div>
-      <div class="fuel-price" id="fuelAgoPrice">— AWAITING FEED</div>
-      <div class="fuel-range" id="fuelAgoRange"></div>
-    </div>
-    <div class="fuel-cell" id="fuelDpk">
-      <div class="fuel-label">KEROSENE  <span class="fuel-unit">/ litre</span></div>
-      <div class="fuel-price" id="fuelDpkPrice">— AWAITING FEED</div>
-      <div class="fuel-range" id="fuelDpkRange"></div>
-    </div>
-    <div class="fuel-cell" id="fuelLpg">
-      <div class="fuel-label">COOKING GAS  <span class="fuel-unit">/ kg</span></div>
-      <div class="fuel-price" id="fuelLpgPrice">— AWAITING FEED</div>
-      <div class="fuel-range" id="fuelLpgRange"></div>
-    </div>
-    <div class="fuel-source">
-      SIGNAL · NAIRAPRICE.NG
-      <span class="fuel-updated" id="fuelUpdated"></span>
-    </div>
-  </div>
-
-  <!-- ④ BOARD + ⑤ WIRE RAIL ──────────────────────────────────────────── -->
-  <div class="exchange-floor">
 
     <section class="board-section" aria-label="Price board">
-      <div class="filter-bar" id="filterBar" aria-label="Filter by market"></div>
       <div class="board-grid" id="boardGrid">
         <div class="board-loading">Loading board…</div>
       </div>
     </section>
 
-    <aside class="wire-rail" aria-label="Wire feed">
-      <div class="wire-rail-header">
+    <aside class="wire-card" id="wireCard" aria-label="Wire feed">
+      <div class="wire-card-header">
         <span class="section-label">THE WIRE</span>
         <span class="wire-live-dot" aria-hidden="true"></span>
+        <span class="wire-status" id="wireStatus"></span>
       </div>
       <div class="wire-feed" id="wireFeed" role="list">
         <div class="wire-empty">Waiting for dispatches…</div>
       </div>
     </aside>
 
-  </div>
+  </main>
 
-  <!-- ⑥ DISPATCH SLIP ─────────────────────────────────────────────────── -->
-  <section class="dispatch-slip-wrap" aria-label="Post a price">
+  <!-- DISPATCH ────────────────────────────────────────────────────────── -->
+  <section class="dispatch-slip-wrap" id="post" aria-label="Post a price">
     <div class="dispatch-slip">
       <div class="slip-header">
-        <span class="slip-title">PRICE DISPATCH</span>
+        <span class="slip-title">Price dispatch</span>
         <span class="slip-sub">Filed via WEB interface</span>
       </div>
       <form id="postForm" novalidate class="slip-form">
@@ -165,11 +183,8 @@
     </div>
   </section>
 
-  <!-- ⑥ CLOSING STAMP ─────────────────────────────────────────────────── -->
-  <div class="closing-stamp" aria-hidden="true">MARKETWIRE</div>
-
-  <!-- ⑦ THREE DOORS FOOTER ────────────────────────────────────────────── -->
-  <footer class="three-doors">
+  <!-- THREE DOORS ─────────────────────────────────────────────────────── -->
+  <footer class="three-doors" id="doors">
     <div class="doors-row">
 
       <div class="door">
@@ -200,7 +215,6 @@
       </div>
 
     </div>
-
   </footer>
 
   <!-- HISTORY DRAWER ──────────────────────────────────────────────────── -->

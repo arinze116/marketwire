@@ -203,11 +203,16 @@ implemented every task in dependency order, ran the test suite to exit 0, then
 performed a live smoke test of REST, telnet, and MCP before finishing.
 Subsequent iterations (design v2/v3, real-time streaming, live signals) were
 also built by Kiro CLI from manager-written briefs against the same specs and
-steering. One disclosed exception: on 3 Dec 2026 Kiro's free-tier monthly
-usage limit was reached, and a single robustness hotfix to the fuel-signal
+steering. Disclosed exceptions, all after Kiro's free-tier monthly usage
+limit was reached on 3 Dec 2026: (1) a robustness hotfix to the fuel-signal
 parser in `server/fuel.mjs` (label-anchored extraction with plausibility
-bands, after a bare number hunt mistook a prose year for a price) was applied
-by the project manager and verified live. Everything else is Kiro's work.
+bands, after a bare number hunt mistook a prose year for a price); (2) a
+seed-data generator in `server/core.mjs` expanding the board from 4 markets
+to 12 (data seeding only — the log, derive and validation logic is
+untouched); (3) the frontend design layer in `web/` (mobile app shell,
+typography system, and the gallery composition), written by the project
+manager to the user's direction and verified live. The backend system —
+core, doors, streaming, signals, tests — is Kiro's work.
 
 ---
 

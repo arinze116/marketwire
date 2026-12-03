@@ -143,3 +143,17 @@ letter-spacing (-0.01em) and line-height 1; headings wrap balanced. Card
 titles 16px, section headings 20px, labels 11px. Sections breathe (2.75rem+).
 The pause-motion button was removed as an extra button; reduced-motion is
 still honoured via the OS media query in CSS.
+
+## Bencho composition (2026-12-03, user-directed, supersedes layout above)
+The page now uses bencho.dev's exact composition with MarketWire's own
+cards: slim nav (logo, text tabs, search pill with ⌘K, live count, white
+pill CTA; nav sides fade on scroll leaving the search floating), a centred
+hero (cross-fading live-fact badge, 46px H1, grey sub with white key
+phrases, white pill, wandering fake cursor with a blue typing bubble), a
+filter-chip row with a sort control, then a masonry gallery (CSS columns,
+2 → 3 at ≥1280px) arranging OUR cards: the three movers (riser is the
+white card), the Fuel Watch card, the 12 market panels and the Wire as a
+tall card. Search filters panels live; sort reorders them. Mobile keeps
+the same design with the floating glass bottom navigation and tab views.
+This frontend layer is manager-built (Kiro capped) and disclosed in the
+README; the backend remains Kiro's.

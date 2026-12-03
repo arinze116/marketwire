@@ -334,6 +334,7 @@ function renderBoard(board, allEntries) {
     const panel = document.createElement('div');
     panel.className = 'market-panel';
     panel.dataset.market = market;
+    panel.dataset.idx = markets.indexOf(market);
 
     // Header
     const hdr = document.createElement('div');
@@ -703,3 +704,84 @@ function prependDispatch(entry) {
     await poll();
   }, 10_000);
 })();
+
+// ── BENCHO COMPOSITION BEHAVIOURS ───────────────────────────────────────────
+{
+  // Nav sides fade on scroll; the search pill stays floating.
+  addEventListener('scroll', () => {
+    document.body.classList.toggle('scrolled', scrollY > 260);
+  }, { passive: true });
+
+  // Search: ⌘K focuses; typing filters the market panels live.
+  const input = $('searchInput');
+  addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      input?.focus();
+    }
+  });
+  input?.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    document.querySelectorAll('.market-panel').forEach(pn => {
+      pn.style.display = (!q || pn.textContent.toLowerCase().includes(q)) ? '' : 'none';
+    });
+  });
+
+  // Sort: reorder market panels (Newest = board order, A–Z, Most active).
+  $('sortSelect')?.addEventListener('change', e => {
+    const grid = $('boardGrid');
+    const panels = [...grid.querySelectorAll('.market-panel')];
+    const by = {
+      default: (a, b) => (+a.dataset.idx) - (+b.dataset.idx),
+      az:      (a, b) => a.dataset.market.localeCompare(b.dataset.market),
+      active:  (a, b) => b.querySelectorAll('.comm-row').length - a.querySelectorAll('.comm-row').length,
+    }[e.target.value] ?? (() => 0);
+    panels.sort(by).forEach(pn => grid.appendChild(pn));
+  });
+
+  // Hero badge: cross-fades between live facts every few seconds.
+  const badge = $('heroBadge');
+  if (badge) {
+    const facts = () => [
+      `${$('entryCount')?.textContent ?? '—'} dispatches filed`,
+      usdNgn ? `USD/NGN ₦${fmtPrice(usdNgn)}` : null,
+      fuelPms ? `Petrol signal ₦${fmtPrice(fuelPms)}/L` : null,
+      'Three doors · one log',
+    ].filter(f => f && !f.startsWith('—'));
+    let i = 0;
+    badge.textContent = facts()[0];
+    setInterval(() => {
+      const f = facts();
+      i = (i + 1) % f.length;
+      badge.classList.add('fade');
+      setTimeout(() => { badge.textContent = f[i]; badge.classList.remove('fade'); }, 460);
+    }, 4200);
+  }
+
+  // Fake multiplayer cursor: wanders near the headline, bubble types.
+  const cursor = $('fakeCursor');
+  const bubble = $('cursorBubble');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (cursor && bubble && !reduced && innerWidth > 860) {
+    cursor.animate([
+      { transform: 'translate(0, 0)' },
+      { transform: 'translate(120px, 26px)' },
+      { transform: 'translate(46px, 64px)' },
+      { transform: 'translate(-30px, 20px)' },
+      { transform: 'translate(0, 0)' },
+    ], { duration: 14000, iterations: Infinity, easing: 'ease-in-out' });
+    const msg = 'Prices land here first.';
+    (function typeLoop() {
+      let n = 0;
+      const typer = setInterval(() => {
+        bubble.textContent = msg.slice(0, ++n);
+        if (n >= msg.length) {
+          clearInterval(typer);
+          setTimeout(() => { bubble.textContent = ''; typeLoop(); }, 3400);
+        }
+      }, 55);
+    })();
+  } else if (cursor) {
+    cursor.style.display = 'none';
+  }
+}
