@@ -94,39 +94,48 @@ export function history(entries, market, commodity) {
 }
 
 // ── Seed data ─────────────────────────────────────────────────────────────────
+// 24 pairs (4 markets × 6 commodities). Varied entry counts (4–6 per pair)
+// so MOST ACTIVE is unambiguous. Price paths wander: some pairs end clearly
+// UP vs their previous entry, some clearly DOWN, ensuring honest hero panels.
+// All prices are plausible Dec 2026 NGN values.
 
-const SEED_PRICES = {
+const SEED_DATA = {
+  // ── Mile 12 (Lagos) ──────────────────────────────────────────────────────
   'Mile 12 (Lagos)': {
-    'Tomatoes':     [4500, 5000, 4800],
-    'Rice 50kg':    [85000, 87000, 86000],
-    'Onions':       [22000, 23500, 21000],
-    'Petrol':       [1150, 1200, 1175],
-    'Garri 25kg':   [18000, 19500, 17500],
-    'Palm Oil 25L': [42000, 44000, 43000],
+    //                       [oldest … newest]   count=5 → most active candidate
+    'Tomatoes':     [4200, 4500, 4350, 4700, 5100],   // ends UP  (+400)
+    'Rice 50kg':    [82000, 84000, 83000, 85500],      // ends UP  (+2500)
+    'Onions':       [20000, 21500, 22500, 21000, 20500, 19800], // ends DOWN (−200)
+    'Petrol':       [1120, 1150, 1130, 1160],          // ends UP  (+30)
+    'Garri 25kg':   [17000, 18500, 17800, 19000, 18200],       // ends DOWN (−800)
+    'Palm Oil 25L': [40000, 42000, 41500, 43000],      // ends UP  (+1500)
   },
+  // ── Onitsha Main (Anambra) ───────────────────────────────────────────────
   'Onitsha Main (Anambra)': {
-    'Tomatoes':     [4200, 4700, 4400],
-    'Rice 50kg':    [84000, 86000, 85000],
-    'Onions':       [20000, 22000, 21500],
-    'Petrol':       [1140, 1190, 1160],
-    'Garri 25kg':   [16500, 18000, 17000],
-    'Palm Oil 25L': [40000, 42500, 41000],
+    'Tomatoes':     [3900, 4200, 4100, 4500, 4300, 4800], // ends UP (+300) — 6 entries: MOST ACTIVE
+    'Rice 50kg':    [81000, 83000, 82500, 84000],     // ends UP  (+1500)
+    'Onions':       [19000, 20500, 21000, 19500],     // ends DOWN (−1500)
+    'Petrol':       [1110, 1140, 1125, 1150, 1135],   // ends DOWN (−15)
+    'Garri 25kg':   [16000, 17500, 17000, 18000],     // ends UP  (+1000)
+    'Palm Oil 25L': [39000, 40500, 41000, 40000, 39500], // ends DOWN (−500)
   },
+  // ── Dawanau (Kano) ───────────────────────────────────────────────────────
   'Dawanau (Kano)': {
-    'Tomatoes':     [3800, 4200, 4000],
-    'Rice 50kg':    [82000, 84000, 83500],
-    'Onions':       [18000, 20000, 19000],
-    'Petrol':       [1130, 1180, 1155],
-    'Garri 25kg':   [17000, 18500, 17800],
-    'Palm Oil 25L': [45000, 47000, 46000],
+    'Tomatoes':     [3600, 3900, 3750, 4100],         // ends UP  (+350)
+    'Rice 50kg':    [80000, 82000, 81500, 80000],     // ends DOWN (−1500)
+    'Onions':       [17500, 19000, 18000, 19500, 18800], // ends DOWN (−700)
+    'Petrol':       [1100, 1130, 1115, 1140],         // ends UP  (+25)
+    'Garri 25kg':   [16500, 17000, 17800, 17200, 18000], // ends UP  (+800)
+    'Palm Oil 25L': [43000, 45000, 44000, 46000],     // ends UP  (+2000)
   },
+  // ── Bodija (Ibadan) ──────────────────────────────────────────────────────
   'Bodija (Ibadan)': {
-    'Tomatoes':     [4300, 4800, 4600],
-    'Rice 50kg':    [83000, 85000, 84500],
-    'Onions':       [21000, 23000, 22000],
-    'Petrol':       [1145, 1195, 1170],
-    'Garri 25kg':   [17500, 19000, 18200],
-    'Palm Oil 25L': [41000, 43500, 42000],
+    'Tomatoes':     [4100, 4400, 4600, 4300, 4700],   // ends UP  (+400)
+    'Rice 50kg':    [81500, 83000, 84500, 83000],     // ends DOWN (−1500)
+    'Onions':       [20000, 21500, 20800, 22000],     // ends UP  (+1200)
+    'Petrol':       [1115, 1145, 1130, 1155, 1140],   // ends DOWN (−15)
+    'Garri 25kg':   [17000, 18000, 17500, 19000, 18500], // ends DOWN (−500)
+    'Palm Oil 25L': [40500, 42000, 41000, 43500],     // ends UP  (+2500)
   },
 };
 
@@ -144,11 +153,11 @@ export function seedEntries(now) {
 
   for (const market of MARKETS) {
     for (const { name: commodity, unit } of COMMODITIES) {
-      const prices = SEED_PRICES[market]?.[commodity];
+      const prices = SEED_DATA[market]?.[commodity];
       if (!prices) continue;
-      // 1–3 entries per pair, spread across the day
       const count = prices.length;
       for (let i = 0; i < count; i++) {
+        // Spread entries evenly across the day
         const at = dayStart + Math.floor(((i + 1) / (count + 1)) * 86_400_000);
         entries.push(Object.freeze({
           seq,

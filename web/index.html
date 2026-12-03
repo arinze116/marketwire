@@ -6,120 +6,193 @@
   <title>MarketWire — Nigerian Price Board</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,400;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- ── Masthead ─────────────────────────────────────────────────────── -->
-  <header class="masthead">
-    <div class="masthead-inner">
-      <div class="masthead-left">
-        <span class="wordmark">MARKETWIRE</span>
-        <span class="tagline">Nigerian Commodity Price Board</span>
-      </div>
-      <div class="masthead-right">
-        <span class="clock" id="clock">00:00:00 WAT</span>
-        <span class="entry-count" id="entryCount">— entries</span>
-        <span class="wire-status" id="wireStatus"></span>
-      </div>
+
+  <!-- ① TICKER TAPE ─────────────────────────────────────────────────────── -->
+  <div class="ticker-wrap" aria-hidden="true">
+    <div class="ticker-track" id="tickerTrack">
+      <span class="ticker-inner" id="tickerInner">Loading…</span>
+      <span class="ticker-inner ticker-clone" id="tickerClone" aria-hidden="true"></span>
     </div>
-    <div class="interface-legend">
-      <span class="badge badge-web">WEB</span>
-      <span class="legend-sep">·</span>
-      <span class="badge badge-telnet">TELNET</span>
-      <span class="legend-sep">·</span>
-      <span class="badge badge-mcp">MCP</span>
-      <span class="legend-note">— three doors, one log</span>
+  </div>
+
+  <!-- ② MASTHEAD ───────────────────────────────────────────────────────── -->
+  <header class="masthead">
+    <div class="masthead-rule-top"></div>
+    <div class="masthead-wordmark">MARKETWIRE</div>
+    <div class="masthead-rule-double"></div>
+    <div class="dateline">
+      <span class="dateline-left">LAGOS&ensp;·&ensp;<span id="datelineFull"></span></span>
+      <span class="dateline-centre">THREE DOORS · ONE LOG</span>
+      <span class="dateline-right"><span id="entryCount">—</span> DISPATCHES FILED</span>
+    </div>
+    <div class="dateline dateline-clock-row">
+      <span class="dateline-left wire-status-wrap"><span class="wire-status" id="wireStatus"></span></span>
+      <span class="dateline-centre clock-wrap">
+        <!-- ⑦ phosphor dot before the clock (only decorative dot on page) -->
+        <span class="clock-dot" aria-hidden="true">●</span>
+        <span class="clock" id="clock">00:00:00 WAT</span>
+      </span>
+      <span class="dateline-right">
+        <span class="badge badge-web">WEB</span>&ensp;
+        <span class="badge badge-telnet">TELNET</span>&ensp;
+        <span class="badge badge-mcp">MCP</span>
+      </span>
     </div>
   </header>
 
-  <main class="layout">
-    <!-- ── Wire Feed ──────────────────────────────────────────────────── -->
-    <section class="wire-feed" aria-label="Wire feed">
-      <h2 class="section-title">WIRE FEED</h2>
-      <div class="feed-list" id="feedList" role="list">
-        <div class="feed-empty">Waiting for dispatches…</div>
-      </div>
-    </section>
+  <!-- ③ HERO ROW ───────────────────────────────────────────────────────── -->
+  <!-- phosphor glow lives as ::before on .hero-row-wrap -->
+  <div class="hero-row-wrap">
+    <section class="hero-row" aria-label="Market movers">
 
-    <!-- ── Board ─────────────────────────────────────────────────────── -->
+      <!-- BIGGEST RISER — inverted (phosphor bg, ink text) -->
+      <div class="hero-panel hero-panel--riser" id="heroBigRiser">
+        <div class="hero-label">BIGGEST RISER</div>
+        <div class="hero-pair" id="heroRiserPair">—</div>
+        <div class="hero-price" id="heroRiserPrice">—</div>
+        <div class="hero-delta" id="heroRiserDelta"></div>
+        <svg class="hero-sparkline" id="heroRiserSparkline" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+
+      <div class="hero-panel" id="heroBigFaller">
+        <div class="hero-label">BIGGEST FALLER</div>
+        <div class="hero-pair" id="heroFallerPair">—</div>
+        <div class="hero-price" id="heroFallerPrice">—</div>
+        <div class="hero-delta" id="heroFallerDelta"></div>
+        <svg class="hero-sparkline" id="heroFallerSparkline" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+
+      <div class="hero-panel" id="heroMostActive">
+        <div class="hero-label">MOST ACTIVE PAIR</div>
+        <div class="hero-pair" id="heroActivePair">—</div>
+        <div class="hero-price" id="heroActivePrice">—</div>
+        <div class="hero-delta" id="heroActiveDelta"></div>
+        <svg class="hero-sparkline" id="heroActiveSparkline" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- ④ BOARD + ⑤ WIRE RAIL ──────────────────────────────────────────── -->
+  <div class="exchange-floor">
+
     <section class="board-section" aria-label="Price board">
-      <h2 class="section-title">LIVE BOARD</h2>
-      <div class="board-container" id="boardContainer">
-        <div class="board-empty">Loading board…</div>
+      <div class="board-grid" id="boardGrid">
+        <div class="board-loading">Loading board…</div>
       </div>
     </section>
-  </main>
 
-  <!-- ── Post a Price panel ─────────────────────────────────────────── -->
-  <aside class="post-panel" aria-label="Post a price">
-    <h2 class="section-title">POST A PRICE</h2>
-    <form id="postForm" novalidate>
-      <div class="field">
-        <label for="fMarket">Market</label>
-        <select id="fMarket" name="market" required>
-          <option value="">Select market…</option>
-        </select>
+    <aside class="wire-rail" aria-label="Wire feed">
+      <div class="wire-rail-header">
+        <span class="section-label">THE WIRE</span>
+        <span class="wire-live-dot" aria-hidden="true"></span>
       </div>
-      <div class="field">
-        <label for="fCommodity">Commodity</label>
-        <select id="fCommodity" name="commodity" required>
-          <option value="">Select commodity…</option>
-        </select>
+      <div class="wire-feed" id="wireFeed" role="list">
+        <div class="wire-empty">Waiting for dispatches…</div>
       </div>
-      <div class="field">
-        <label for="fPrice">Price (₦)</label>
-        <input id="fPrice" name="price" type="number" min="1" step="any" placeholder="e.g. 85000" required>
-      </div>
-      <div class="field">
-        <label for="fUnit">Unit</label>
-        <input id="fUnit" name="unit" type="text" placeholder="e.g. bag, basket, litre" required>
-      </div>
-      <div class="field">
-        <label for="fBy">Your name</label>
-        <input id="fBy" name="by" type="text" placeholder="Reporter name (optional)">
-      </div>
-      <div class="form-refusal" id="formRefusal" role="alert" hidden></div>
-      <div class="form-success" id="formSuccess" role="status" hidden></div>
-      <button type="submit" class="btn-post">TRANSMIT PRICE</button>
-    </form>
-  </aside>
+    </aside>
 
-  <!-- ── History drawer ────────────────────────────────────────────── -->
-  <div class="history-overlay" id="historyOverlay" hidden role="dialog" aria-modal="true" aria-label="Price history">
+  </div>
+
+  <!-- ⑥ DISPATCH SLIP ─────────────────────────────────────────────────── -->
+  <section class="dispatch-slip-wrap" aria-label="Post a price">
+    <div class="dispatch-slip">
+      <div class="slip-header">
+        <span class="slip-title">PRICE DISPATCH</span>
+        <span class="slip-sub">Filed via WEB interface</span>
+      </div>
+      <form id="postForm" novalidate class="slip-form">
+        <div class="slip-field">
+          <label class="slip-label" for="fMarket">MARKET</label>
+          <select id="fMarket" name="market" class="slip-input" required>
+            <option value="">Select…</option>
+          </select>
+        </div>
+        <div class="slip-field">
+          <label class="slip-label" for="fCommodity">COMMODITY</label>
+          <select id="fCommodity" name="commodity" class="slip-input" required>
+            <option value="">Select…</option>
+          </select>
+        </div>
+        <div class="slip-field slip-field--narrow">
+          <label class="slip-label" for="fPrice">PRICE (₦)</label>
+          <input id="fPrice" name="price" type="number" min="1" step="any"
+                 class="slip-input" placeholder="e.g. 85000" required>
+        </div>
+        <div class="slip-field slip-field--narrow">
+          <label class="slip-label" for="fUnit">UNIT</label>
+          <input id="fUnit" name="unit" type="text"
+                 class="slip-input" placeholder="bag / basket / litre" required>
+        </div>
+        <div class="slip-field">
+          <label class="slip-label" for="fBy">CORRESPONDENT</label>
+          <input id="fBy" name="by" type="text"
+                 class="slip-input" placeholder="Name (optional)">
+        </div>
+        <div class="slip-refusal" id="formRefusal" role="alert" hidden></div>
+        <div class="slip-success" id="formSuccess" role="status" hidden></div>
+        <button type="submit" class="slip-submit">TRANSMIT PRICE</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ⑥ CLOSING STAMP ─────────────────────────────────────────────────── -->
+  <div class="closing-stamp" aria-hidden="true">MARKETWIRE</div>
+
+  <!-- ⑦ THREE DOORS FOOTER ────────────────────────────────────────────── -->
+  <footer class="three-doors">
+    <div class="doors-row">
+
+      <div class="door">
+        <div class="door-num">01</div>
+        <div class="door-badge"><span class="badge badge-web">WEB</span></div>
+        <div class="door-title">Live board</div>
+        <div class="door-desc">This page. Polls every 10 seconds.</div>
+        <code class="door-cmd" id="webUrl">https://marketwire-web.vercel.app</code>
+        <button class="copy-btn" data-copy="webUrl">COPY</button>
+      </div>
+
+      <div class="door">
+        <div class="door-num">02</div>
+        <div class="door-badge"><span class="badge badge-telnet">TELNET</span></div>
+        <div class="door-title">BBS archive room</div>
+        <div class="door-desc">Plain TCP. Any netcat client.</div>
+        <code class="door-cmd" id="telnetCmd">telnet 145.241.165.116 2323</code>
+        <button class="copy-btn" data-copy-text="telnet 145.241.165.116 2323">COPY</button>
+      </div>
+
+      <div class="door">
+        <div class="door-num">03</div>
+        <div class="door-badge"><span class="badge badge-mcp">MCP</span></div>
+        <div class="door-title">Agent endpoint</div>
+        <div class="door-desc">Streamable HTTP for AI clients.</div>
+        <code class="door-cmd" id="mcpUrl">https://node1.taild90918.ts.net/mcp</code>
+        <button class="copy-btn" data-copy="mcpUrl">COPY</button>
+      </div>
+
+    </div>
+
+    <!-- ⑦ Motion toggle -->
+    <div class="footer-controls">
+      <button class="motion-toggle" id="motionToggle" aria-pressed="false">PAUSE MOTION</button>
+    </div>
+  </footer>
+
+  <!-- HISTORY DRAWER ──────────────────────────────────────────────────── -->
+  <div class="history-overlay" id="historyOverlay" hidden role="dialog"
+       aria-modal="true" aria-label="Price history">
     <div class="history-drawer">
       <div class="history-header">
         <span class="history-title" id="historyTitle">History</span>
-        <button class="history-close" id="historyClose" aria-label="Close history">✕</button>
+        <button class="history-close" id="historyClose" aria-label="Close">✕</button>
       </div>
       <div class="history-body" id="historyBody"></div>
     </div>
   </div>
-
-  <!-- ── Three Doors strip ─────────────────────────────────────────── -->
-  <footer class="three-doors">
-    <h2 class="section-title">THREE DOORS</h2>
-    <div class="doors-row">
-      <div class="door">
-        <div class="door-label"><span class="badge badge-web">WEB</span></div>
-        <div class="door-desc">This board. Live. Poll every 10s.</div>
-        <code class="door-cmd" id="webUrl">https://marketwire.vercel.app</code>
-        <button class="copy-btn" data-copy="webUrl">COPY</button>
-      </div>
-      <div class="door">
-        <div class="door-label"><span class="badge badge-telnet">TELNET</span></div>
-        <div class="door-desc">BBS-style terminal. Any netcat client.</div>
-        <code class="door-cmd" id="telnetCmd">telnet 145.241.165.116 2323</code>
-        <button class="copy-btn" data-copy-text="telnet 145.241.165.116 2323">COPY</button>
-      </div>
-      <div class="door">
-        <div class="door-label"><span class="badge badge-mcp">MCP</span></div>
-        <div class="door-desc">Streamable HTTP for AI agents.</div>
-        <code class="door-cmd" id="mcpUrl">https://node1.taild90918.ts.net/mcp</code>
-        <button class="copy-btn" data-copy="mcpUrl">COPY</button>
-      </div>
-    </div>
-  </footer>
 
   <script src="app.js"></script>
 </body>

@@ -1,24 +1,24 @@
 /**
- * MarketWire — Web app
- * Wire Room design. Polls every 10s. All server calls go through API_BASE.
+ * MarketWire — The Night Exchange (design v3)
+ * All behaviour preserved: live polling (10s), feed fix, history-based deltas,
+ * post form with named refusals, history drawer, via badges, provenance.
+ * v3 additions: motion toggle (item ⑦).
  */
 
-// ── API base — single constant to change for deployment ──────────────────────
+// ── API base ──────────────────────────────────────────────────────────────────
 const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ? `${window.location.protocol}//${window.location.hostname}:8787`
   : 'https://node1.taild90918.ts.net';
 
 // ── State ─────────────────────────────────────────────────────────────────────
-let markets    = [];
+let markets     = [];
 let commodities = [];
-let lastBoard  = [];
-let lastFeed   = [];   // last 30 entries for the wire feed
-let isWireDown = false;
-let seenSeqs   = new Set(); // tracks dispatch seqs for flash animation
+let lastFeed    = [];
+let seenSeqs    = new Set();
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
 
+// ── Formatting ────────────────────────────────────────────────────────────────
 function fmtPrice(n) {
   return Number(n).toLocaleString('en-NG', { maximumFractionDigits: 0 });
 }
@@ -26,10 +26,7 @@ function fmtPrice(n) {
 function fmtTime(ts) {
   return new Date(ts).toLocaleTimeString('en-NG', {
     timeZone: 'Africa/Lagos',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
   });
 }
 
@@ -37,55 +34,46 @@ function fmtDateTime(ts) {
   return new Date(ts).toLocaleString('en-NG', {
     timeZone: 'Africa/Lagos',
     year: 'numeric', month: 'short', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-    hour12: false,
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
   });
-}
-
-function badgeEl(via) {
-  const span = document.createElement('span');
-  span.className = `badge badge-${via.toLowerCase()}`;
-  span.textContent = via.toUpperCase();
-  return span;
 }
 
 // ── Clock ─────────────────────────────────────────────────────────────────────
 function tickClock() {
-  const now = new Date().toLocaleTimeString('en-NG', {
-    timeZone: 'Africa/Lagos',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-    hour12: false,
-  });
-  $('clock').textContent = now + ' WAT';
+  $('clock').textContent = new Date().toLocaleTimeString('en-NG', {
+    timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }) + ' WAT';
 }
 setInterval(tickClock, 1000);
 tickClock();
 
+// Set dateline date once — "THURSDAY, 3 DECEMBER 2026"
+$('datelineFull').textContent = new Date().toLocaleDateString('en-NG', {
+  timeZone: 'Africa/Lagos',
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+}).toUpperCase();
+
 // ── Wire status ───────────────────────────────────────────────────────────────
 function setWireStatus(down) {
-  isWireDown = down;
-  const el = $('wireStatus');
-  el.textContent = down ? 'WIRE DOWN' : '';
+  $('wireStatus').textContent = down ? 'WIRE DOWN' : '';
 }
 
-// ── API calls ─────────────────────────────────────────────────────────────────
+// ── Fetch helpers ─────────────────────────────────────────────────────────────
 async function apiFetch(path, opts) {
-  const res = await fetch(API_BASE + path, opts);
-  return res;
+  return fetch(API_BASE + path, opts);
 }
 
-// ── Load markets + commodities once ──────────────────────────────────────────
+// ── Load meta (once) ──────────────────────────────────────────────────────────
 async function loadMeta() {
   const [mRes, cRes] = await Promise.all([
     apiFetch('/api/markets'),
     apiFetch('/api/commodities'),
   ]);
-  const mData = await mRes.json();
-  const cData = await cRes.json();
-  markets     = mData.markets    ?? [];
-  commodities = cData.commodities ?? [];
+  const { markets: mList }    = await mRes.json();
+  const { commodities: cList } = await cRes.json();
+  markets     = mList    ?? [];
+  commodities = cList    ?? [];
 
-  // Populate selects
   const mSel = $('fMarket');
   const cSel = $('fCommodity');
   for (const m of markets) {
@@ -103,174 +91,322 @@ async function loadMeta() {
     cSel.appendChild(opt);
   }
 
-  // Auto-fill unit when commodity selected
   cSel.addEventListener('change', () => {
-    const selected = cSel.selectedOptions[0];
-    if (selected?.dataset.unit) {
-      $('fUnit').value = selected.dataset.unit;
-    }
+    const sel = cSel.selectedOptions[0];
+    if (sel?.dataset.unit) $('fUnit').value = sel.dataset.unit;
   });
 
-  // Set MCP URL
-  $('mcpUrl').textContent = `${API_BASE || window.location.origin}/mcp`;
+  // Footer MCP URL is static in HTML; web URL can be updated
   $('webUrl').textContent = window.location.href;
 }
 
-// ── Poll board ────────────────────────────────────────────────────────────────
-async function pollBoard() {
+// ── Poll ──────────────────────────────────────────────────────────────────────
+async function poll() {
   try {
-    const [bRes, hRes] = await Promise.all([
+    const [bRes, hRes, fRes] = await Promise.all([
       apiFetch('/api/board'),
       apiFetch('/health'),
+      apiFetch('/api/history'),   // no params → full log, newest first
     ]);
-    if (!bRes.ok) throw new Error('board fetch failed');
-    const { board } = await bRes.json();
-    const { entries: count } = await hRes.json();
+    if (!bRes.ok) throw new Error('board');
+    const { board }               = await bRes.json();
+    const { entries: count }      = await hRes.json();
+    const { history: allEntries } = fRes.ok ? await fRes.json() : { history: [] };
 
     setWireStatus(false);
-    $('entryCount').textContent = `${count} entr${count === 1 ? 'y' : 'ies'}`;
-    renderBoard(board);
+    $('entryCount').textContent = count;
 
-    // Wire feed: use the latest 30 entries from the whole log
-    const fRes = await apiFetch('/api/history?market=&commodity=');
-    if (fRes.ok) {
-      const { history } = await fRes.json();
-      renderFeed(history);
-    }
-  } catch (e) {
+    renderTicker(board, allEntries);
+    renderHero(allEntries);
+    renderBoard(board, allEntries);
+    renderFeed(allEntries);
+  } catch {
     setWireStatus(true);
   }
 }
 
-// ── Render board ──────────────────────────────────────────────────────────────
-function renderBoard(board) {
-  const container = $('boardContainer');
+// ── Per-pair helpers ──────────────────────────────────────────────────────────
+
+/** Group allEntries (newest-first) into a Map keyed by "market|commodity",
+ *  each value an array sorted oldest→newest. */
+function buildPairMap(allEntries) {
+  const map = new Map();
+  // allEntries is newest-first; iterate reverse to get ascending
+  for (let i = allEntries.length - 1; i >= 0; i--) {
+    const e   = allEntries[i];
+    const key = `${e.market}|${e.commodity}`;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(e);
+  }
+  return map;
+}
+
+/** For a pair's ascending history, return { prev, curr, delta, pct }. */
+function pairDelta(arr) {
+  if (arr.length < 2) return { prev: null, curr: arr[arr.length - 1]?.price ?? 0, delta: 0, pct: 0 };
+  const curr = arr[arr.length - 1].price;
+  const prev = arr[arr.length - 2].price;
+  const delta = curr - prev;
+  const pct   = prev !== 0 ? (delta / prev) * 100 : 0;
+  return { prev, curr, delta, pct };
+}
+
+// ── ① TICKER ─────────────────────────────────────────────────────────────────
+function renderTicker(board, allEntries) {
+  if (!board || board.length === 0) return;
+
+  const pairMap = buildPairMap(allEntries);
+
+  const segments = board.map(e => {
+    const key = `${e.market}|${e.commodity}`;
+    const arr  = pairMap.get(key) ?? [e];
+    const { delta } = pairDelta(arr);
+    const arrow  = delta > 0 ? '▲' : delta < 0 ? '▼' : '·';
+    const cls    = delta > 0 ? 'ticker-up' : delta < 0 ? 'ticker-down' : '';
+    const market = e.market.replace(/ \(.*\)$/, '').toUpperCase();
+    const dStr   = delta !== 0
+      ? ` <span class="${cls}">${arrow}${fmtPrice(Math.abs(delta))}</span>`
+      : ` <span class="ticker-sep">${arrow}</span>`;
+    return `<span class="ticker-sep">·</span> `
+         + `<span>${market}</span> `
+         + `<span class="ticker-sep">·</span> `
+         + `<span>${e.commodity.toUpperCase()}</span> `
+         + `<span class="ticker-price"> ₦${fmtPrice(e.price)}</span>`
+         + dStr
+         + ` `;
+  }).join('');
+
+  const content = segments + segments; // double for seamless loop
+  $('tickerInner').innerHTML = segments;
+  $('tickerClone').innerHTML = segments;
+}
+
+// ── ③ HERO ROW ────────────────────────────────────────────────────────────────
+function renderHero(allEntries) {
+  if (!allEntries || allEntries.length === 0) return;
+
+  const pairMap = buildPairMap(allEntries);
+
+  let bigRiser  = null, riserPct  = -Infinity;
+  let bigFaller = null, fallerPct = Infinity;
+  let mostActive = null, activeCount = 0;
+
+  for (const [key, arr] of pairMap) {
+    const { delta, pct } = pairDelta(arr);
+    if (arr.length > activeCount) { activeCount = arr.length; mostActive = key; }
+    if (delta > 0 && pct > riserPct)  { riserPct  = pct;  bigRiser  = key; }
+    if (delta < 0 && pct < fallerPct) { fallerPct = pct;  bigFaller = key; }
+  }
+
+  // Fallback: if no changes yet, use first pair for all slots
+  const fallback = pairMap.keys().next().value;
+  if (!bigRiser)   bigRiser   = fallback;
+  if (!bigFaller)  bigFaller  = fallback;
+  if (!mostActive) mostActive = fallback;
+
+  fillHeroPanel('Riser',  pairMap.get(bigRiser)  ?? []);
+  fillHeroPanel('Faller', pairMap.get(bigFaller) ?? []);
+  fillHeroPanel('Active', pairMap.get(mostActive) ?? []);
+}
+
+function fillHeroPanel(slot, arr) {
+  if (!arr.length) return;
+  const e      = arr[arr.length - 1];
+  const { delta, pct } = pairDelta(arr);
+
+  const marketShort = e.market.replace(/ \(.*\)$/, '');
+  $(`hero${slot}Pair`).textContent  = `${e.commodity} · ${marketShort}`;
+  $(`hero${slot}Price`).textContent = `₦${fmtPrice(e.price)}`;
+
+  const dEl = $(`hero${slot}Delta`);
+  if (delta > 0) {
+    dEl.textContent = `▲ ₦${fmtPrice(delta)} (+${pct.toFixed(1)}%)`;
+    dEl.className   = 'hero-delta up';
+  } else if (delta < 0) {
+    dEl.textContent = `▼ ₦${fmtPrice(Math.abs(delta))} (${pct.toFixed(1)}%)`;
+    dEl.className   = 'hero-delta down';
+  } else {
+    dEl.textContent = arr.length > 1 ? '— no change' : '— first dispatch';
+    dEl.className   = 'hero-delta flat';
+  }
+
+  drawSparkline($(`hero${slot}Sparkline`), arr);
+}
+
+// ── SVG sparkline ─────────────────────────────────────────────────────────────
+function drawSparkline(svgEl, arr) {
+  if (!arr || arr.length < 2) { svgEl.innerHTML = ''; return; }
+
+  const W = 120, H = 36, PAD = 2;
+  const prices = arr.map(e => e.price);
+  const minP   = Math.min(...prices);
+  const maxP   = Math.max(...prices);
+  const range  = maxP - minP || 1;
+
+  const toX = i  => PAD + (i / (prices.length - 1)) * (W - PAD * 2);
+  const toY = p  => PAD + (1 - (p - minP) / range) * (H - PAD * 2);
+
+  const pts  = prices.map((p, i) => `${toX(i)},${toY(p)}`).join(' ');
+  const last = prices.length - 1;
+
+  const linePath = `M ${prices.map((p, i) => `${toX(i)} ${toY(p)}`).join(' L ')}`;
+  const areaPath = `${linePath} L ${toX(last)} ${H} L ${toX(0)} ${H} Z`;
+
+  svgEl.innerHTML = `
+    <path class="spark-area"   d="${areaPath}"/>
+    <path class="spark-stroke" d="${linePath}"/>
+  `;
+}
+
+// ── ④ BOARD ───────────────────────────────────────────────────────────────────
+function renderBoard(board, allEntries) {
+  const grid = $('boardGrid');
   if (!board || board.length === 0) {
-    container.innerHTML = '<div class="board-empty">No prices yet.</div>';
-    lastBoard = [];
+    grid.innerHTML = '<div class="board-loading">No prices yet.</div>';
     return;
   }
 
-  // Build a map of previous prices for change arrows
-  const prevPrices = {};
-  for (const e of lastBoard) {
-    prevPrices[`${e.market}|${e.commodity}`] = e.price;
+  const pairMap = buildPairMap(allEntries);
+
+  // Build range maps: for each pair track historical min/max
+  const rangeMap = new Map();
+  for (const [key, arr] of pairMap) {
+    const prices = arr.map(e => e.price);
+    rangeMap.set(key, { min: Math.min(...prices), max: Math.max(...prices) });
   }
 
-  // Group by market, preserving market order
-  const grouped = {};
+  // Group board rows by market
+  const grouped = new Map();
   for (const e of board) {
-    if (!grouped[e.market]) grouped[e.market] = [];
-    grouped[e.market].push(e);
+    if (!grouped.has(e.market)) grouped.set(e.market, []);
+    grouped.get(e.market).push(e);
   }
 
-  // Preserve scroll position
-  const scrollTop = container.scrollTop;
-  container.innerHTML = '';
+  // Preserve scroll
+  const scrollTop = grid.parentElement?.scrollTop ?? 0;
+  grid.innerHTML = '';
+
+  const commOrder = commodities.map(c => typeof c === 'string' ? c : c.name);
 
   for (const market of markets) {
-    const rows = grouped[market];
+    const rows = grouped.get(market);
     if (!rows || rows.length === 0) continue;
 
-    const group = document.createElement('div');
-    group.className = 'market-group';
-
-    const heading = document.createElement('div');
-    heading.className = 'market-name';
-    heading.textContent = market;
-    group.appendChild(heading);
-
-    // Sort by commodity order
-    const commOrder = commodities.map(c => typeof c === 'string' ? c : c.name);
     rows.sort((a, b) => commOrder.indexOf(a.commodity) - commOrder.indexOf(b.commodity));
 
+    const panel = document.createElement('div');
+    panel.className = 'market-panel';
+
+    // Header
+    const hdr = document.createElement('div');
+    hdr.className = 'market-panel-header';
+    const shortName = market.replace(/ \(.*\)$/, '').toUpperCase();
+    hdr.innerHTML = `
+      <span class="market-panel-name">${shortName}</span>
+      <span class="market-panel-count">${rows.length} pairs</span>
+    `;
+    panel.appendChild(hdr);
+
     for (const e of rows) {
-      const key = `${e.market}|${e.commodity}`;
-      const prev = prevPrices[key];
-      let arrow = '·', arrowClass = 'flat';
-      if (prev !== undefined) {
-        if (e.price > prev) { arrow = '▲'; arrowClass = 'up'; }
-        else if (e.price < prev) { arrow = '▼'; arrowClass = 'down'; }
-      }
+      const key    = `${e.market}|${e.commodity}`;
+      const arr    = pairMap.get(key) ?? [e];
+      const { delta, prev } = pairDelta(arr);
+      const range  = rangeMap.get(key) ?? { min: e.price, max: e.price };
+
+      // Range bar fill %
+      const fillPct = range.max === range.min ? 50
+        : ((e.price - range.min) / (range.max - range.min)) * 100;
+
+      // Delta chip
+      let chipClass = 'flat', chipText = '—';
+      if (delta > 0) { chipClass = 'up';   chipText = `▲ ${fmtPrice(delta)}`; }
+      if (delta < 0) { chipClass = 'down'; chipText = `▼ ${fmtPrice(Math.abs(delta))}`; }
 
       const row = document.createElement('div');
-      row.className = 'commodity-row';
-      row.tabIndex = 0;
+      row.className = 'comm-row';
+      row.tabIndex  = 0;
       row.setAttribute('role', 'button');
       row.setAttribute('aria-label', `${e.commodity} history`);
 
       row.innerHTML = `
-        <span class="comm-name">${e.commodity}</span>
-        <span class="comm-unit">${e.unit}</span>
-        <span class="comm-price">₦${fmtPrice(e.price)}</span>
-        <span class="comm-change ${arrowClass}">${arrow}</span>
-        <span class="comm-meta">
-          <span class="badge badge-${(e.via || 'web').toLowerCase()}">${(e.via || 'web').toUpperCase()}</span>
-          <span class="comm-reporter">${e.by || ''}</span>
-        </span>
+        <div class="comm-row-top">
+          <span class="comm-name">${e.commodity}</span>
+          <span class="comm-unit">${e.unit}</span>
+        </div>
+        <div class="range-bar-wrap">
+          <span class="range-bar-min">₦${fmtPrice(range.min)}</span>
+          <div class="range-bar-track">
+            <div class="range-bar-fill" style="width:${fillPct.toFixed(1)}%"></div>
+          </div>
+          <span class="range-bar-max">₦${fmtPrice(range.max)}</span>
+        </div>
+        <div class="comm-row-right">
+          <span class="comm-price">₦${fmtPrice(e.price)}</span>
+          <span class="delta-chip ${chipClass}">${chipText}</span>
+          <div class="comm-provenance">
+            <span class="badge badge-${(e.via||'web').toLowerCase()}">${(e.via||'web').toUpperCase()}</span>
+            <span class="comm-reporter">${e.by || ''}</span>
+          </div>
+        </div>
       `;
 
       row.addEventListener('click', () => openHistory(e.market, e.commodity));
-      row.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openHistory(e.market, e.commodity); } });
-      group.appendChild(row);
+      row.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openHistory(e.market, e.commodity); }
+      });
+      panel.appendChild(row);
     }
 
-    container.appendChild(group);
+    grid.appendChild(panel);
   }
 
-  container.scrollTop = scrollTop;
-  lastBoard = board;
+  if (grid.parentElement) grid.parentElement.scrollTop = scrollTop;
 }
 
-// ── Render wire feed ──────────────────────────────────────────────────────────
-function renderFeed(entries) {
-  const list = $('feedList');
-  const latest = entries.slice(0, 30);
+// ── ⑤ WIRE FEED ───────────────────────────────────────────────────────────────
+function renderFeed(allEntries) {
+  const feed   = $('wireFeed');
+  const latest = (allEntries || []).slice(0, 40);
 
   if (latest.length === 0) {
-    list.innerHTML = '<div class="feed-empty">Waiting for dispatches…</div>';
+    feed.innerHTML = '<div class="wire-empty">Waiting for dispatches…</div>';
     lastFeed = [];
     return;
   }
 
-  // Find new seqs
   const newSeqs = new Set(latest.map(e => e.seq).filter(s => !seenSeqs.has(s)));
-  for (const s of newSeqs) seenSeqs.add(s);
+  for (const e of latest) seenSeqs.add(e.seq);
 
-  list.innerHTML = '';
+  feed.innerHTML = '';
   for (const e of latest) {
     const div = document.createElement('div');
-    div.className = 'dispatch' + (newSeqs.has(e.seq) && seenSeqs.size > latest.length ? ' flash' : '');
+    div.className = 'dispatch';
 
     div.innerHTML = `
-      <div class="dispatch-line">
-        <span class="dispatch-time">${fmtTime(e.at)}</span>
-        <span class="badge badge-${(e.via || 'web').toLowerCase()}">${(e.via || 'web').toUpperCase()}</span>
-        <span class="dispatch-main">${e.market}</span>
-      </div>
-      <div class="dispatch-sub">
-        <span class="dispatch-commodity">${e.commodity}</span>
-        &mdash;
-        <span class="dispatch-price">₦${fmtPrice(e.price)}</span>
-        <span class="dispatch-unit">${e.unit}</span>
-        &mdash;
-        <span class="dispatch-reporter">${e.by || 'anon'}</span>
+      <div class="dispatch-time">${fmtTime(e.at)}</div>
+      <div class="dispatch-body">
+        <div class="dispatch-headline">${e.market} — ${e.commodity}</div>
+        <div class="dispatch-detail">
+          <span class="dispatch-price">₦${fmtPrice(e.price)} ${e.unit}</span>
+          <span class="badge badge-${(e.via||'web').toLowerCase()}">${(e.via||'web').toUpperCase()}</span>
+          <span>${e.by || 'anon'}</span>
+        </div>
       </div>
     `;
 
-    // Trigger flash on new dispatches
-    if (newSeqs.has(e.seq)) {
+    // Flash entries that arrived since the last render (not on first load)
+    if (newSeqs.has(e.seq) && lastFeed.length > 0) {
       requestAnimationFrame(() => div.classList.add('flash'));
       div.addEventListener('animationend', () => div.classList.remove('flash'), { once: true });
     }
 
-    list.appendChild(div);
+    feed.appendChild(div);
   }
 
   lastFeed = latest;
 }
 
-// ── History drawer ────────────────────────────────────────────────────────────
+// ── HISTORY DRAWER ────────────────────────────────────────────────────────────
 async function openHistory(market, commodity) {
   $('historyTitle').textContent = `${commodity} · ${market}`;
   $('historyBody').innerHTML = '<div class="history-empty">Loading…</div>';
@@ -278,7 +414,9 @@ async function openHistory(market, commodity) {
   $('historyClose').focus();
 
   try {
-    const res = await apiFetch(`/api/history?market=${encodeURIComponent(market)}&commodity=${encodeURIComponent(commodity)}`);
+    const res = await apiFetch(
+      `/api/history?market=${encodeURIComponent(market)}&commodity=${encodeURIComponent(commodity)}`
+    );
     const { history: entries } = await res.json();
 
     if (!entries || entries.length === 0) {
@@ -296,7 +434,7 @@ async function openHistory(market, commodity) {
           <span class="history-price">₦${fmtPrice(e.price)}</span>
           <span class="history-unit"> ${e.unit}</span>
           &nbsp;
-          <span class="badge badge-${(e.via || 'web').toLowerCase()}">${(e.via || 'web').toUpperCase()}</span>
+          <span class="badge badge-${(e.via||'web').toLowerCase()}">${(e.via||'web').toUpperCase()}</span>
         </span>
         <span class="history-reporter">${e.by || 'anon'}</span>
       `;
@@ -315,9 +453,9 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') $('historyOverlay').hidden = true;
 });
 
-// ── Post form ─────────────────────────────────────────────────────────────────
-$('postForm').addEventListener('submit', async e => {
-  e.preventDefault();
+// ── POST FORM ─────────────────────────────────────────────────────────────────
+$('postForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
   $('formRefusal').hidden = true;
   $('formSuccess').hidden = true;
 
@@ -330,10 +468,10 @@ $('postForm').addEventListener('submit', async e => {
   };
 
   try {
-    const res = await apiFetch('/api/prices', {
+    const res  = await apiFetch('/api/prices', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body:    JSON.stringify(data),
     });
     const body = await res.json();
 
@@ -343,7 +481,6 @@ $('postForm').addEventListener('submit', async e => {
       el.hidden = false;
       return;
     }
-
     if (!res.ok) {
       const el = $('formRefusal');
       el.textContent = body.error ?? 'Server error';
@@ -355,9 +492,7 @@ $('postForm').addEventListener('submit', async e => {
     const el = $('formSuccess');
     el.textContent = `✓ Dispatched — seq #${e2.seq}  ${e2.market} / ${e2.commodity}  ₦${fmtPrice(e2.price)} ${e2.unit}`;
     el.hidden = false;
-
-    // Refresh immediately
-    await pollBoard();
+    await poll();
   } catch {
     const el = $('formRefusal');
     el.textContent = 'Network error — is the server running?';
@@ -365,23 +500,21 @@ $('postForm').addEventListener('submit', async e => {
   }
 });
 
-// ── Copy buttons ──────────────────────────────────────────────────────────────
+// ── COPY BUTTONS ──────────────────────────────────────────────────────────────
 document.querySelectorAll('.copy-btn').forEach(btn => {
   btn.addEventListener('click', async () => {
-    const targetId = btn.dataset.copy;
-    const directText = btn.dataset.copyText;
-    const text = directText ?? (targetId ? document.getElementById(targetId)?.textContent : '');
+    const id   = btn.dataset.copy;
+    const text = btn.dataset.copyText ?? (id ? document.getElementById(id)?.textContent : '');
     if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // Fallback: select the element
-      const el = targetId ? document.getElementById(targetId) : null;
-      if (el) {
-        const range = document.createRange();
-        range.selectNode(el);
-        window.getSelection().removeAllRanges();
-        window.getSelection().addRange(range);
+    try { await navigator.clipboard.writeText(text); } catch {
+      if (id) {
+        const el = document.getElementById(id);
+        if (el) {
+          const r = document.createRange();
+          r.selectNode(el);
+          window.getSelection().removeAllRanges();
+          window.getSelection().addRange(r);
+        }
       }
     }
     btn.textContent = 'COPIED';
@@ -390,9 +523,31 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
   });
 });
 
-// ── Boot ──────────────────────────────────────────────────────────────────────
+// ── ⑦ MOTION TOGGLE ─────────────────────────────────────────────────────────
+// Honours prefers-reduced-motion as the initial state.
+{
+  const toggle = $('motionToggle');
+  // If the OS already requests reduced motion, start paused
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let paused = prefersReduced;
+
+  function applyMotion() {
+    document.body.classList.toggle('motion-paused', paused);
+    toggle.textContent   = paused ? 'RESUME MOTION' : 'PAUSE MOTION';
+    toggle.setAttribute('aria-pressed', String(paused));
+  }
+
+  applyMotion();
+
+  toggle.addEventListener('click', () => {
+    paused = !paused;
+    applyMotion();
+  });
+}
+
+// ── BOOT ──────────────────────────────────────────────────────────────────────
 (async () => {
   await loadMeta();
-  await pollBoard();
-  setInterval(pollBoard, 10_000);
+  await poll();
+  setInterval(poll, 10_000);
 })();

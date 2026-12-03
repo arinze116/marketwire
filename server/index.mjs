@@ -114,7 +114,11 @@ const http = createHttpServer(async (req, res) => {
   if (path === '/api/history' && req.method === 'GET') {
     const market    = url.searchParams.get('market')    ?? '';
     const commodity = url.searchParams.get('commodity') ?? '';
-    json(res, 200, { history: history(log.entries, market, commodity) });
+    // When both filters are blank return the full log newest-first (wire feed).
+    const entries = (market === '' && commodity === '')
+      ? log.entries.slice().sort((a, b) => b.at - a.at || b.seq - a.seq)
+      : history(log.entries, market, commodity);
+    json(res, 200, { history: entries });
     return;
   }
 

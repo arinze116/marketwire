@@ -12,7 +12,7 @@ duplicated — the invariant is property-tested, not asserted.
 
 | Interface | Address |
 |-----------|---------|
-| Web app   | <https://marketwire-web.vercel.app> *(placeholder, will be confirmed)* |
+| Web app   | <https://marketwire-ng.vercel.app> |
 | API + MCP | <https://node1.taild90918.ts.net> (MCP at `/mcp`) |
 | Telnet BBS | `telnet 145.241.165.116 2323` |
 
