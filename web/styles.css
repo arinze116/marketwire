@@ -1144,24 +1144,32 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   .footer-controls { justify-content: center; }
   .footer-controls button { min-height: 44px; padding: .6rem 1.1rem; }
 
-  /* ── App shell: bottom tab bar + one view at a time ──────────────────────
+  /* ── App shell: floating glass tab bar + one view at a time ──────────────
      Features are one tap away at all times; scrolling is for content
-     within a view, never for navigation. */
-  body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+     within a view, never for navigation. The bar is a detached glass pill
+     on its own compositor layer (translateZ + will-change) so scroll
+     repaints of the page beneath never make it flicker or lag. */
+  html, body { overflow-x: clip; }
+  body { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   .tabbar {
     display: flex;
     position: fixed;
-    left: 0; right: 0; bottom: 0;
+    left: 12px; right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 60;
-    background: color-mix(in srgb, var(--panel) 88%, transparent);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    border-top: 1px solid var(--rule);
-    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--paper) 14%, transparent);
+    background: color-mix(in srgb, var(--panel) 62%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow: 0 14px 34px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.07);
+    transform: translateZ(0);
+    will-change: transform;
+    overflow: hidden;
   }
   .tabbar-btn {
     flex: 1;
-    min-height: 58px;
+    min-height: 56px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1175,6 +1183,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
     letter-spacing: .14em;
     text-transform: uppercase;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
   .tabbar-btn.is-active { color: var(--phosphor); }
 
@@ -1207,10 +1216,12 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
 /* Small phones (≤480px): tighten the type scale one more step */
 @media (max-width: 480px) {
   .hero-price { font-size: 2.05rem; }
+  .hero-panel { flex-basis: 88%; }
   .fuel-price { font-size: 1.12rem; }
   .comm-price { font-size: .98rem; }
-  .masthead-wordmark { font-size: 12.5vw; }
+  .masthead-wordmark { font-size: 12vw; letter-spacing: .05em; }
   .ticker-wrap { font-size: .72rem; }
+  .tabbar { left: 10px; right: 10px; }
 }
 
 /* Tab bar exists only in the mobile app shell */
