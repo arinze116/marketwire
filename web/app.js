@@ -6,7 +6,7 @@
 // ── API base — single constant to change for deployment ──────────────────────
 const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ? `${window.location.protocol}//${window.location.hostname}:8787`
-  : 'https://marketwire.145-241-165-116.sslip.io';
+  : 'https://node1.taild90918.ts.net';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let markets    = [];

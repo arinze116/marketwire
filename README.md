@@ -8,6 +8,14 @@ Every interface reads and writes the same JSONL log. The board is derived only
 by `deriveBoard()`. Validation lives only in `validate()`. Nothing is
 duplicated — the invariant is property-tested, not asserted.
 
+## Live deployment
+
+| Interface | Address |
+|-----------|---------|
+| Web app   | <https://marketwire-web.vercel.app> *(placeholder, will be confirmed)* |
+| API + MCP | <https://node1.taild90918.ts.net> (MCP at `/mcp`) |
+| Telnet BBS | `telnet 145.241.165.116 2323` |
+
 ```
             ┌──────────── telnet :2323  (BBS, any netcat client)
             │
