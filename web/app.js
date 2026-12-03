@@ -788,3 +788,41 @@ function prependDispatch(entry) {
     cursor.style.display = 'none';
   }
 }
+
+// ── POST BUTTONS + CAROUSEL AUTO-PLAY ───────────────────────────────────────
+{
+  const reduced2 = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // On the mobile shell the Post section is hidden until its tab is active,
+  // so plain #post anchors appear broken. Switch the tab instead.
+  document.querySelectorAll('a[href="#post"]').forEach(a => {
+    a.addEventListener('click', e => {
+      if (innerWidth <= 860) {
+        e.preventDefault();
+        document.body.dataset.tab = 'post';
+        document.querySelectorAll('.tabbar-btn').forEach(b =>
+          b.classList.toggle('is-active', b.dataset.tab === 'post'));
+        scrollTo({ top: 0 });
+      }
+    });
+  });
+
+  // Movers carousel: slow auto-play on mobile, pauses after a touch.
+  const heroRow = document.querySelector('.hero-row');
+  if (heroRow && !reduced2) {
+    let holdUntil = 0;
+    heroRow.addEventListener('pointerdown', () => { holdUntil = Date.now() + 15000; }, { passive: true });
+    setInterval(() => {
+      if (innerWidth > 860 || document.body.dataset.tab !== 'board' || document.hidden) return;
+      if (Date.now() < holdUntil) return;
+      const panel = heroRow.querySelector('.hero-panel');
+      if (!panel) return;
+      const step = panel.offsetWidth + 12;
+      const max = heroRow.scrollWidth - heroRow.clientWidth - 4;
+      heroRow.scrollTo({
+        left: heroRow.scrollLeft >= max ? 0 : heroRow.scrollLeft + step,
+        behavior: 'smooth',
+      });
+    }, 5200);
+  }
+}
