@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarketWire — Nigerian Price Board</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ── Masthead ─────────────────────────────────────────────────────── -->
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-left">
+        <span class="wordmark">MARKETWIRE</span>
+        <span class="tagline">Nigerian Commodity Price Board</span>
+      </div>
+      <div class="masthead-right">
+        <span class="clock" id="clock">00:00:00 WAT</span>
+        <span class="entry-count" id="entryCount">— entries</span>
+        <span class="wire-status" id="wireStatus"></span>
+      </div>
+    </div>
+    <div class="interface-legend">
+      <span class="badge badge-web">WEB</span>
+      <span class="legend-sep">·</span>
+      <span class="badge badge-telnet">TELNET</span>
+      <span class="legend-sep">·</span>
+      <span class="badge badge-mcp">MCP</span>
+      <span class="legend-note">— three doors, one log</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ── Wire Feed ──────────────────────────────────────────────────── -->
+    <section class="wire-feed" aria-label="Wire feed">
+      <h2 class="section-title">WIRE FEED</h2>
+      <div class="feed-list" id="feedList" role="list">
+        <div class="feed-empty">Waiting for dispatches…</div>
+      </div>
+    </section>
+
+    <!-- ── Board ─────────────────────────────────────────────────────── -->
+    <section class="board-section" aria-label="Price board">
+      <h2 class="section-title">LIVE BOARD</h2>
+      <div class="board-container" id="boardContainer">
+        <div class="board-empty">Loading board…</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ── Post a Price panel ─────────────────────────────────────────── -->
+  <aside class="post-panel" aria-label="Post a price">
+    <h2 class="section-title">POST A PRICE</h2>
+    <form id="postForm" novalidate>
+      <div class="field">
+        <label for="fMarket">Market</label>
+        <select id="fMarket" name="market" required>
+          <option value="">Select market…</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fCommodity">Commodity</label>
+        <select id="fCommodity" name="commodity" required>
+          <option value="">Select commodity…</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fPrice">Price (₦)</label>
+        <input id="fPrice" name="price" type="number" min="1" step="any" placeholder="e.g. 85000" required>
+      </div>
+      <div class="field">
+        <label for="fUnit">Unit</label>
+        <input id="fUnit" name="unit" type="text" placeholder="e.g. bag, basket, litre" required>
+      </div>
+      <div class="field">
+        <label for="fBy">Your name</label>
+        <input id="fBy" name="by" type="text" placeholder="Reporter name (optional)">
+      </div>
+      <div class="form-refusal" id="formRefusal" role="alert" hidden></div>
+      <div class="form-success" id="formSuccess" role="status" hidden></div>
+      <button type="submit" class="btn-post">TRANSMIT PRICE</button>
+    </form>
+  </aside>
+
+  <!-- ── History drawer ────────────────────────────────────────────── -->
+  <div class="history-overlay" id="historyOverlay" hidden role="dialog" aria-modal="true" aria-label="Price history">
+    <div class="history-drawer">
+      <div class="history-header">
+        <span class="history-title" id="historyTitle">History</span>
+        <button class="history-close" id="historyClose" aria-label="Close history">✕</button>
+      </div>
+      <div class="history-body" id="historyBody"></div>
+    </div>
+  </div>
+
+  <!-- ── Three Doors strip ─────────────────────────────────────────── -->
+  <footer class="three-doors">
+    <h2 class="section-title">THREE DOORS</h2>
+    <div class="doors-row">
+      <div class="door">
+        <div class="door-label"><span class="badge badge-web">WEB</span></div>
+        <div class="door-desc">This board. Live. Poll every 10s.</div>
+        <code class="door-cmd" id="webUrl">https://marketwire.vercel.app</code>
+        <button class="copy-btn" data-copy="webUrl">COPY</button>
+      </div>
+      <div class="door">
+        <div class="door-label"><span class="badge badge-telnet">TELNET</span></div>
+        <div class="door-desc">BBS-style terminal. Any netcat client.</div>
+        <code class="door-cmd" id="telnetCmd">telnet &lt;host&gt; 2323</code>
+        <button class="copy-btn" data-copy-text="telnet localhost 2323">COPY</button>
+      </div>
+      <div class="door">
+        <div class="door-label"><span class="badge badge-mcp">MCP</span></div>
+        <div class="door-desc">Streamable HTTP for AI agents.</div>
+        <code class="door-cmd" id="mcpUrl">/mcp</code>
+        <button class="copy-btn" data-copy="mcpUrl">COPY</button>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
