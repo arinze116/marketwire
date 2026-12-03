@@ -282,6 +282,11 @@ function drawSparkline(svgEl, arr) {
 function renderFilterChips(markets) {
   const bar = $('filterBar');
   if (!bar || bar.childElementCount > 0) return;
+  window.__applyMarketFilter = value => {
+    document.querySelectorAll('.market-panel').forEach(pn => {
+      pn.style.display = (value === 'all' || pn.dataset.market === value) ? '' : 'none';
+    });
+  };
   const mk = (label, value) => {
     const b = document.createElement('button');
     b.className = 'chip' + (value === 'all' ? ' is-active' : '');
@@ -289,9 +294,9 @@ function renderFilterChips(markets) {
     b.dataset.market = value;
     b.addEventListener('click', () => {
       bar.querySelectorAll('.chip').forEach(c => c.classList.toggle('is-active', c === b));
-      document.querySelectorAll('.market-panel').forEach(pn => {
-        pn.style.display = (value === 'all' || pn.dataset.market === value) ? '' : 'none';
-      });
+      const q = $('searchInput');
+      if (q) q.value = '';
+      window.__applyMarketFilter(value);
     });
     return b;
   };
@@ -615,6 +620,7 @@ function renderFuelStrip(fuel) {
   setCell('fuelAgoPrice', 'fuelAgoRange', fuel.ago, null);
   setCell('fuelDpkPrice', 'fuelDpkRange', fuel.dpk, null);
   setCell('fuelLpgPrice', 'fuelLpgRange', fuel.lpg, null);
+  if (fuel.lpg && fuel.lpg_note) $('fuelLpgRange').textContent = fuel.lpg_note + ' · per kg';
 
   const updEl = $('fuelUpdated');
   if (updEl && fuel.updated_at) {
@@ -723,10 +729,93 @@ function prependDispatch(entry) {
       input?.focus();
     }
   });
+  // Suggestions while typing: markets + commodities, keyboard navigable.
+  const suggestBox = $('searchSuggest');
+  let suggestItems = [];
+  let suggestIdx = -1;
+  const shortName = n => n.replace(/ \(.*\)$/, '');
+  function suggestionPool() {
+    return [
+      ...markets.map(m => ({ label: shortName(m), type: 'Market', value: m, kind: 'market' })),
+      ...commodities.map(c => {
+        const name = typeof c === 'string' ? c : c.name;
+        return { label: name, type: 'Commodity', value: name, kind: 'commodity' };
+      }),
+    ];
+  }
+  function closeSuggest() {
+    if (suggestBox) { suggestBox.hidden = true; suggestBox.innerHTML = ''; }
+    suggestItems = []; suggestIdx = -1;
+  }
+  function pickSuggestion(it) {
+    if (!it) return;
+    if (it.kind === 'market') {
+      const chip = document.querySelector(`.chip[data-market="${CSS.escape(it.value)}"]`);
+      closeSuggest();
+      if (chip) chip.click();           // chip handler clears search + filters
+      else window.__applyMarketFilter?.(it.value);
+    } else {
+      input.value = it.label;
+      input.dispatchEvent(new Event('input'));
+      closeSuggest();
+      input.focus();
+    }
+  }
+  function renderSuggest(q) {
+    if (!suggestBox || !q) { closeSuggest(); return; }
+    const pool = suggestionPool();
+    const hits = pool
+      .filter(it => it.label.toLowerCase().includes(q))
+      .sort((x, y) => x.label.toLowerCase().startsWith(q) - y.label.toLowerCase().startsWith(q))
+      .slice(0, 7);
+    if (!hits.length) { closeSuggest(); return; }
+    suggestItems = hits; suggestIdx = -1;
+    suggestBox.innerHTML = '';
+    hits.forEach((it, i) => {
+      const b = document.createElement('button');
+      b.className = 'suggest-item';
+      b.setAttribute('role', 'option');
+      b.innerHTML = `<span></span><span class="suggest-type">${it.type}</span>`;
+      b.querySelector('span').textContent = it.label;
+      b.addEventListener('mousedown', e => { e.preventDefault(); pickSuggestion(it); });
+      b.addEventListener('mousemove', () => {
+        suggestIdx = i;
+        suggestBox.querySelectorAll('.suggest-item').forEach((el, j) =>
+          el.classList.toggle('is-active', j === suggestIdx));
+      });
+      suggestBox.appendChild(b);
+    });
+    suggestBox.hidden = false;
+  }
+  input?.addEventListener('keydown', e => {
+    if (suggestBox?.hidden) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      suggestIdx = e.key === 'ArrowDown'
+        ? Math.min(suggestIdx + 1, suggestItems.length - 1)
+        : Math.max(suggestIdx - 1, 0);
+      suggestBox.querySelectorAll('.suggest-item').forEach((el, j) =>
+        el.classList.toggle('is-active', j === suggestIdx));
+    } else if (e.key === 'Enter' && suggestIdx >= 0) {
+      e.preventDefault();
+      pickSuggestion(suggestItems[suggestIdx]);
+    } else if (e.key === 'Escape') {
+      closeSuggest();
+    }
+  });
+  input?.addEventListener('blur', () => setTimeout(closeSuggest, 120));
+
   input?.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
+    renderSuggest(q);
+    if (!q) {
+      const active = document.querySelector('.chip.is-active');
+      window.__applyMarketFilter?.(active?.dataset.market ?? 'all');
+      return;
+    }
     document.querySelectorAll('.market-panel').forEach(pn => {
-      pn.style.display = (!q || pn.textContent.toLowerCase().includes(q)) ? '' : 'none';
+      const hay = (pn.dataset.market + ' ' + pn.textContent).toLowerCase();
+      pn.style.display = hay.includes(q) ? '' : 'none';
     });
   });
 

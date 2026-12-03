@@ -9,6 +9,7 @@
  */
 
 const FUEL_URL     = 'https://nairaprice.ng/fuel';
+const LPG_URL      = 'https://naijacheck.nnamdimichael020.workers.dev/charts/depot-lpg';
 const FUEL_POLL_MS = Number(process.env.FUEL_POLL_MS) || 30 * 60 * 1000; // 30 min
 
 let _signal = {
@@ -17,6 +18,7 @@ let _signal = {
   ago:       null,
   dpk:       null,
   lpg:       null,
+  lpg_note:  null,
   source:    'nairaprice.ng',
   updated_at: null,
 };
@@ -57,7 +59,37 @@ function extractRange(html) {
   return lo > 0 && hi > lo ? `${lo}–${hi}` : null;
 }
 
+/**
+ * LPG (manager addition, 2026-12-04): nairaprice.ng lists cooking gas as
+ * N/A, so the LPG signal comes from the depot-price monitor that tracks
+ * petroleumprice.ng's published depot tables (median ₦/kg, refreshed ~3h).
+ * Anchored on the "Latest stored reading" block — never a bare number hunt —
+ * and band-checked (depot LPG ₦800–2,200/kg). Failure keeps the last value.
+ */
+async function fetchLpg() {
+  try {
+    const res = await fetch(LPG_URL, {
+      signal: AbortSignal.timeout(15_000),
+      headers: { 'User-Agent': 'MarketWire/1.0 (+https://github.com/arinze116/marketwire)' },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const html = decodeEntities(await res.text());
+    const anchor = html.indexOf('Latest stored reading');
+    if (anchor < 0) throw new Error('anchor not found');
+    const m = html.slice(anchor, anchor + 600).match(/₦([\d,]+(?:\.\d+)?)\/kg/);
+    if (!m) throw new Error('no price after anchor');
+    const n = Number(m[1].replace(/,/g, ''));
+    if (Number.isFinite(n) && n >= 800 && n <= 2200) {
+      _signal = { ..._signal, lpg: n, lpg_note: 'Depot median' };
+      console.log(`[Fuel] LPG depot median: ${n}`);
+    }
+  } catch (err) {
+    console.warn(`[Fuel] LPG fetch failed: ${err.message}`);
+  }
+}
+
 async function fetchFuel() {
+  fetchLpg();
   try {
     const res = await fetch(FUEL_URL, {
       signal: AbortSignal.timeout(15_000),
@@ -80,6 +112,7 @@ async function fetchFuel() {
         ago:       ago       ?? _signal.ago,
         dpk:       dpk       ?? _signal.dpk,
         lpg:       lpg       ?? _signal.lpg,  // may remain null — handled in UI
+        lpg_note:  _signal.lpg_note,
         source:    'nairaprice.ng',
         updated_at: Date.now(),
       };

@@ -1259,11 +1259,27 @@ select.slip-input option { background: #171717; color: var(--paper); }
 .nav-left, .nav-right { display: flex; align-items: center; gap: 1.1rem; transition: opacity .35s; }
 body.scrolled .nav-left, body.scrolled .nav-right { opacity: 0; pointer-events: none; }
 .app-icon {
+  position: relative;
   width: 30px; height: 30px;
   background: #FFFFFF;
   border-radius: 9px;
   display: inline-flex; align-items: center; justify-content: center;
   transform: rotate(-4deg);
+  flex-shrink: 0;
+}
+.app-icon-dot {
+  position: absolute;
+  top: 5px; right: 5px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--phosphor);
+}
+.brand-name {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -.01em;
+  color: #FFFFFF;
+  margin-left: -.35rem;
 }
 .nav-tab {
   color: var(--dim);
@@ -1452,7 +1468,7 @@ body.scrolled .nav-left, body.scrolled .nav-right { opacity: 0; pointer-events: 
 /* ── Mobile: same design, floating bottom navigation ─────────────────────── */
 @media (max-width: 860px) {
   .topnav { padding: 0 12px; }
-  .nav-tab, .topnav .btn-white, .search-pill kbd { display: none; }
+  .nav-tab, .topnav .btn-white, .search-pill kbd, .brand-name { display: none; }
   .search-pill { min-width: 0; flex: 1; }
   .search-pill input { width: 100%; }
   .hero { padding: 38px 14px 4px; }
@@ -1498,3 +1514,35 @@ body.scrolled .nav-left, body.scrolled .nav-right { opacity: 0; pointer-events: 
   .live-dot { animation: none; }
   .fake-cursor { display: none; }
 }
+
+/* Search suggestions */
+.search-wrap { position: relative; }
+.search-suggest {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max(100%, 250px);
+  background: rgba(18,18,18,.94);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.1);
+  padding: 6px;
+  z-index: 70;
+  text-align: left;
+}
+.suggest-item {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  width: 100%;
+  padding: .5rem .65rem;
+  border: none; border-radius: 10px;
+  background: none;
+  color: var(--paper);
+  font-family: var(--font-body);
+  font-size: 14px; font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.suggest-item .suggest-type { font-size: 11px; color: var(--dim); font-weight: 400; letter-spacing: .05em; text-transform: uppercase; }
+.suggest-item.is-active, .suggest-item:hover { background: rgba(255,255,255,.09); }

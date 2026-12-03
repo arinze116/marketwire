@@ -25,18 +25,23 @@
   <nav class="topnav" aria-label="Main">
     <div class="nav-left">
       <span class="app-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17.5 9 10l4 3.5L19.5 5"/><path d="M14.8 5h4.7v4.7"/></svg>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5l8 8 8-8v15"/></svg>
+        <span class="app-icon-dot" aria-hidden="true"></span>
       </span>
+      <span class="brand-name">MarketWire</span>
       <a class="nav-tab is-active" href="#gallery">Board</a>
       <a class="nav-tab" href="#wireCard">Wire</a>
       <a class="nav-tab" href="#post">Post</a>
       <a class="nav-tab" href="#doors">Doors</a>
     </div>
+    <div class="search-wrap">
     <label class="search-pill">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
       <input id="searchInput" type="text" placeholder="Search" autocomplete="off" aria-label="Search markets and commodities">
       <kbd>⌘K</kbd>
     </label>
+    <div class="search-suggest" id="searchSuggest" hidden role="listbox" aria-label="Search suggestions"></div>
+    </div>
     <div class="nav-right">
       <span class="live-dot" aria-hidden="true"></span>
       <span class="live-count" id="entryCount">—</span>

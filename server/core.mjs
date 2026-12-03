@@ -34,6 +34,22 @@ export const COMMODITIES = [
   { name: 'Palm Oil 25L', unit: 'keg'    },
   { name: 'Diesel',       unit: 'litre'  },
   { name: 'Cooking Gas',  unit: 'kg'     },
+  { name: 'Beans 50kg',   unit: 'bag'    },
+  { name: 'Yam',          unit: 'tuber'  },
+  { name: 'Plantain',     unit: 'bunch'  },
+  { name: 'Vegetable Oil 25L', unit: 'keg' },
+  { name: 'Eggs',         unit: 'crate'  },
+  { name: 'Frozen Chicken', unit: 'kg'   },
+  { name: 'Sugar 50kg',   unit: 'bag'    },
+  { name: 'Semovita 10kg', unit: 'bag'   },
+  { name: 'Tecno Spark 20', unit: 'piece' },
+  { name: 'Infinix Hot 40i', unit: 'piece' },
+  { name: 'Samsung Galaxy A15', unit: 'piece' },
+  { name: 'iPhone 13',    unit: 'piece'  },
+  { name: 'Oraimo FreePods 4', unit: 'piece' },
+  { name: 'Power Bank 20000mAh', unit: 'piece' },
+  { name: 'Hisense TV 43in', unit: 'piece' },
+  { name: 'Generator 2.5kVA', unit: 'piece' },
 ];
 
 export const COMMODITY_NAMES = COMMODITIES.map(c => c.name);
@@ -168,16 +184,25 @@ const SEED_DATA = {
 const SEED_BASE = {
   'Tomatoes': 4800, 'Rice 50kg': 84500, 'Onions': 20500, 'Petrol': 1300,
   'Garri 25kg': 18000, 'Palm Oil 25L': 42500, 'Diesel': 1840, 'Cooking Gas': 1460,
+  'Beans 50kg': 108000, 'Yam': 3800, 'Plantain': 6500, 'Vegetable Oil 25L': 56000,
+  'Eggs': 6800, 'Frozen Chicken': 5400, 'Sugar 50kg': 88000, 'Semovita 10kg': 17500,
+  'Tecno Spark 20': 148000, 'Infinix Hot 40i': 138000, 'Samsung Galaxy A15': 218000,
+  'iPhone 13': 685000, 'Oraimo FreePods 4': 29500, 'Power Bank 20000mAh': 24000,
+  'Hisense TV 43in': 392000, 'Generator 2.5kVA': 415000,
 };
+const GADGETS = new Set([
+  'Tecno Spark 20', 'Infinix Hot 40i', 'Samsung Galaxy A15', 'iPhone 13',
+  'Oraimo FreePods 4', 'Power Bank 20000mAh', 'Hisense TV 43in', 'Generator 2.5kVA',
+]);
 const SEED_FACTORS = {
-  'Ogbete Main (Enugu)':       { 'Palm Oil 25L': 0.92, 'Tomatoes': 1.12 },
+  'Ogbete Main (Enugu)':       { 'Palm Oil 25L': 0.92, 'Tomatoes': 1.12, '#gadget': 1.01, 'Plantain': 0.94 },
   'Mile 1 (Port Harcourt)':    { 'Palm Oil 25L': 0.90, 'Tomatoes': 1.10, 'Petrol': 1.02 },
   'Wuse (Abuja)':              { '*': 1.08, 'Petrol': 1.03 },
-  'Terminus (Jos)':            { 'Tomatoes': 0.82, 'Onions': 0.90, '*': 0.98 },
-  'Ariaria (Aba)':             { 'Palm Oil 25L': 0.93, 'Garri 25kg': 0.95, 'Tomatoes': 1.08 },
+  'Terminus (Jos)':            { 'Tomatoes': 0.82, 'Onions': 0.90, '*': 0.98, 'Yam': 0.85, 'Beans 50kg': 0.92 },
+  'Ariaria (Aba)':             { 'Palm Oil 25L': 0.93, 'Garri 25kg': 0.95, 'Tomatoes': 1.08, '#gadget': 0.96 },
   'New Benin (Benin City)':    { 'Palm Oil 25L': 0.94 },
-  'Central (Kaduna)':          { 'Onions': 0.88, 'Tomatoes': 0.90, 'Rice 50kg': 0.97, 'Petrol': 0.99 },
-  'Monday Market (Maiduguri)': { 'Onions': 0.85, 'Tomatoes': 0.88, 'Petrol': 1.05, 'Rice 50kg': 1.02 },
+  'Central (Kaduna)':          { 'Onions': 0.88, 'Tomatoes': 0.90, 'Rice 50kg': 0.97, 'Petrol': 0.99, 'Beans 50kg': 0.90, 'Eggs': 0.94 },
+  'Monday Market (Maiduguri)': { 'Onions': 0.85, 'Tomatoes': 0.88, 'Petrol': 1.05, 'Rice 50kg': 1.02, 'Beans 50kg': 0.88, '#gadget': 1.05 },
 };
 
 function _hashStr(s) {
@@ -186,9 +211,11 @@ function _hashStr(s) {
   return h >>> 0;
 }
 
-function _genPath(market, commodity) {
-  const factors = SEED_FACTORS[market] ?? {};
-  const factor = factors[commodity] ?? factors['*'] ?? 1;
+function _genPath(market, commodity, factorMap) {
+  const factors = factorMap ?? SEED_FACTORS[market] ?? {};
+  const factor = factors[commodity]
+    ?? (GADGETS.has(commodity) ? factors['#gadget'] : undefined)
+    ?? factors['*'] ?? 1;
   const step = commodity === 'Petrol' || commodity === 'Diesel' || commodity === 'Cooking Gas' ? 5 : 50;
   const target = Math.round((SEED_BASE[commodity] * factor) / step) * step;
   // Plausibility clamps for the energy family, from verified Dec 2026 bands
@@ -219,6 +246,21 @@ for (const market of Object.keys(SEED_FACTORS)) {
   SEED_DATA[market] = {};
   for (const commodity of Object.keys(SEED_BASE)) {
     SEED_DATA[market][commodity] = _genPath(market, commodity);
+  }
+}
+
+const HAND_FACTORS = {
+  'Mile 12 (Lagos)':        { '#gadget': 1.03, 'Beans 50kg': 1.05 },
+  'Onitsha Main (Anambra)': { '#gadget': 0.97 },
+  'Dawanau (Kano)':         { 'Beans 50kg': 0.90, 'Yam': 0.95, '#gadget': 1.02 },
+  'Bodija (Ibadan)':        { 'Yam': 0.90, 'Plantain': 0.88 },
+};
+for (const [market, factors] of Object.entries(HAND_FACTORS)) {
+  SEED_DATA[market] ??= {};
+  for (const commodity of Object.keys(SEED_BASE)) {
+    if (!SEED_DATA[market][commodity]) {
+      SEED_DATA[market][commodity] = _genPath(market, commodity, factors);
+    }
   }
 }
 

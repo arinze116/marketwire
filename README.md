@@ -204,9 +204,11 @@ performed a live smoke test of REST, telnet, and MCP before finishing.
 Subsequent iterations (design v2/v3, real-time streaming, live signals) were
 also built by Kiro CLI from manager-written briefs against the same specs and
 steering. Disclosed exceptions, all after Kiro's free-tier monthly usage
-limit was reached on 3 Dec 2026: (1) a robustness hotfix to the fuel-signal
-parser in `server/fuel.mjs` (label-anchored extraction with plausibility
-bands, after a bare number hunt mistook a prose year for a price); (2) a
+limit was reached on 3 Dec 2026: (1) fuel-signal maintenance in
+`server/fuel.mjs` (label-anchored extraction with plausibility bands, after
+a bare number hunt mistook a prose year for a price; later, an LPG source —
+nairaprice.ng lists cooking gas as N/A, so LPG now reads the depot median
+from the petroleumprice.ng depot tables via a public monitor); (2) a
 seed-data generator in `server/core.mjs` expanding the board from 4 markets
 to 12 (data seeding only — the log, derive and validation logic is
 untouched); (3) the frontend design layer in `web/` (mobile app shell,
