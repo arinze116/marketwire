@@ -540,6 +540,21 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
   });
 });
 
+// ── MOBILE TAB BAR (app shell, ≤860px) ──────────────────────────────────────
+// One view at a time; CSS shows/hides sections by body[data-tab]. Desktop is
+// unaffected (the tab bar is display:none above 860px and no rules apply).
+{
+  document.body.dataset.tab = 'board';
+  document.querySelectorAll('.tabbar-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.body.dataset.tab = btn.dataset.tab;
+      document.querySelectorAll('.tabbar-btn').forEach(b =>
+        b.classList.toggle('is-active', b === btn));
+      window.scrollTo({ top: 0 });
+    });
+  });
+}
+
 // ── ⑦ MOTION TOGGLE ─────────────────────────────────────────────────────────
 // Honours prefers-reduced-motion as the initial state.
 {

@@ -125,3 +125,12 @@ terms — never a thoughtless single-column stack. Mobile decisions:
 - Doors stack with reduced padding; command blocks scroll horizontally
   rather than wrap. Closing stamp scales to 24vw.
 - A second breakpoint at 480px tightens prices/type for small phones.
+
+## Mobile app shell (added 2026-12-03, second user correction)
+The stacked layout was still a document. Mobile is an APP SHELL: a fixed
+bottom tab bar (Board / Wire / Post / Doors) with one view visible at a time
+(body[data-tab] switching in app.js, CSS-gated to ≤860px; desktop untouched).
+Features are one tap away at all times — scrolling is for content within a
+view, never for navigation. Movers are a horizontal snap carousel (86% cards,
+next card peeking). Tab bar: blurred panel glass, phosphor active state,
+safe-area padding. Verified by per-tab screenshots with live data.

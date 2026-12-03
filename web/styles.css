@@ -1069,13 +1069,21 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   .dateline-clock-row { justify-content: center; flex-wrap: wrap; gap: .5rem; }
   .ticker-wrap { font-size: .78rem; }
 
-  /* Hero: compact market cards — content-driven height, no desktop voids */
+  /* Hero: swipeable snap carousel — movers are swiped, not scrolled past.
+     Panels at 86% width so the next card peeks in as an affordance. */
   .hero-row {
-    grid-template-columns: 1fr;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
     padding-inline: .75rem;
+    padding-bottom: .35rem;
     gap: .7rem;
+    scrollbar-width: none;
   }
+  .hero-row::-webkit-scrollbar { display: none; }
   .hero-panel {
+    flex: 0 0 86%;
+    scroll-snap-align: start;
     padding: 1.05rem 1.1rem .85rem;
     gap: .3rem;
     border-radius: 12px;
@@ -1135,6 +1143,65 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   .door-cmd   { overflow-x: auto; white-space: nowrap; display: block; }
   .footer-controls { justify-content: center; }
   .footer-controls button { min-height: 44px; padding: .6rem 1.1rem; }
+
+  /* ── App shell: bottom tab bar + one view at a time ──────────────────────
+     Features are one tap away at all times; scrolling is for content
+     within a view, never for navigation. */
+  body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .tabbar {
+    display: flex;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 60;
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--rule);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar-btn {
+    flex: 1;
+    min-height: 58px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: none;
+    border: none;
+    color: var(--dim);
+    font-family: var(--font-ui);
+    font-size: .62rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .tabbar-btn.is-active { color: var(--phosphor); }
+
+  /* View switching by body[data-tab] (set in app.js; default 'board') */
+  body[data-tab="board"] .wire-rail,
+  body[data-tab="board"] .dispatch-slip-wrap,
+  body[data-tab="board"] .closing-stamp,
+  body[data-tab="board"] .three-doors { display: none; }
+
+  body[data-tab="wire"] .hero-row-wrap,
+  body[data-tab="wire"] .fuel-strip,
+  body[data-tab="wire"] .board-section,
+  body[data-tab="wire"] .dispatch-slip-wrap,
+  body[data-tab="wire"] .closing-stamp,
+  body[data-tab="wire"] .three-doors { display: none; }
+  body[data-tab="wire"] .wire-rail { max-height: none; }
+
+  body[data-tab="post"] .hero-row-wrap,
+  body[data-tab="post"] .fuel-strip,
+  body[data-tab="post"] .exchange-floor,
+  body[data-tab="post"] .closing-stamp,
+  body[data-tab="post"] .three-doors { display: none; }
+
+  body[data-tab="doors"] .hero-row-wrap,
+  body[data-tab="doors"] .fuel-strip,
+  body[data-tab="doors"] .exchange-floor,
+  body[data-tab="doors"] .dispatch-slip-wrap { display: none; }
 }
 
 /* Small phones (≤480px): tighten the type scale one more step */
@@ -1144,4 +1211,9 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   .comm-price { font-size: .98rem; }
   .masthead-wordmark { font-size: 12.5vw; }
   .ticker-wrap { font-size: .72rem; }
+}
+
+/* Tab bar exists only in the mobile app shell */
+@media (min-width: 861px) {
+  .tabbar { display: none; }
 }
