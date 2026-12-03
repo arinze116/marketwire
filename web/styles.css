@@ -63,7 +63,6 @@ body {
 }
 /* ⑤ Chrome borders go neutral */
 .badge-web, .badge-telnet, .badge-mcp { color: var(--paper); }
-.hero-panel--riser .badge { color: var(--ink); }
 
 /* ─────────────────────────────────────────────────────────────────────── */
 /* ① TICKER TAPE                                                           */
@@ -258,11 +257,7 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 .hero-panel:hover { background: rgba(255,255,255,.12); }
 
 /* ③ Inverted riser panel: solid phosphor bg, ink text */
-.hero-panel--riser {
-  background: #FFFFFF;
-  color: #000000;
-}
-.hero-panel--riser:hover { background: #FFFFFF; }
+.hero-panel--riser { background: var(--panel); }
 
 /* Labels — ⑤ neutral on dark panels, ink on riser */
 .hero-label {
@@ -273,7 +268,6 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
   color: var(--dim);
   text-transform: uppercase;
 }
-.hero-panel--riser .hero-label { color: color-mix(in srgb, var(--ink) 60%, transparent); }
 
 .hero-pair {
   font-family: var(--font-display);
@@ -286,7 +280,6 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
   line-height: 1.2;
   margin-top: .2rem;
 }
-.hero-panel--riser .hero-pair { color: var(--ink); }
 
 /* ④ Hero numerals grow: ~56px */
 .hero-price {
@@ -300,7 +293,6 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
   font-variant-numeric: tabular-nums;
   margin-top: .3rem;
 }
-.hero-panel--riser .hero-price { color: var(--ink); }
 
 .hero-delta {
   font-family: var(--font-data);
@@ -313,10 +305,6 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 .hero-delta.up   { color: var(--phosphor); }
 .hero-delta.down { color: var(--ember); }
 .hero-delta.flat { color: var(--dim); }
-/* On inverted riser panel, force ink for all delta states */
-.hero-panel--riser .hero-delta.up,
-.hero-panel--riser .hero-delta.down,
-.hero-panel--riser .hero-delta.flat { color: var(--ink); }
 
 .hero-sparkline {
   width: 100%;
@@ -328,8 +316,9 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 .spark-area   { fill: color-mix(in srgb, var(--phosphor) 12%, transparent); }
 .spark-stroke { fill: none; stroke: var(--phosphor); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 /* On inverted riser: ink sparkline */
-.hero-panel--riser .spark-area   { fill: color-mix(in srgb, var(--ink) 15%, transparent); }
-.hero-panel--riser .spark-stroke { stroke: var(--ink); }
+/* Graph colour follows direction: green up, red down (set in app.js) */
+.hero-panel.is-down .spark-area   { fill: color-mix(in srgb, var(--ember) 12%, transparent); }
+.hero-panel.is-down .spark-stroke { stroke: var(--ember); }
 
 /* ─────────────────────────────────────────────────────────────────────── */
 /* ④ BOARD + ⑤ WIRE: exchange floor                                       */

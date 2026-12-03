@@ -247,6 +247,9 @@ function fillHeroPanel(slot, arr) {
     dEl.className   = 'hero-delta flat';
   }
 
+  const panelId = { Riser: 'heroBigRiser', Faller: 'heroBigFaller', Active: 'heroMostActive' }[slot];
+  $(panelId)?.classList.toggle('is-down', delta < 0);
+
   drawSparkline($(`hero${slot}Sparkline`), arr);
 }
 
