@@ -19,9 +19,10 @@
   --r-panel: 14px;   /* ② was 6px */
   --r-chip:  3px;
 
-  --font-data:    "IBM Plex Mono", ui-monospace, "Cascadia Code", monospace;
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-accent:  "Fraunces", Georgia, serif;
+  --font-body:    "Inter", system-ui, -apple-system, sans-serif;
+  --font-data:    "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-accent:  "Space Grotesk", "Inter", system-ui, sans-serif;
 }
 
 /* ── Reset ─────────────────────────────────────────────────────────────── */
@@ -32,7 +33,8 @@ body {
     radial-gradient(130% 55% at 50% 0%, #11160F 0%, rgba(17,22,15,0) 60%),
     var(--page);
   color: var(--paper);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
+  font-weight: 400;
   line-height: 1.4;
   min-height: 100dvh;
   overflow-x: hidden;
@@ -43,7 +45,7 @@ body {
 .section-label {
   font-family: var(--font-data);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: .12em;
   color: var(--dim);           /* ⑤ accent rationing: labels stay dim */
   text-transform: uppercase;
@@ -51,23 +53,18 @@ body {
 
 /* ── Badges ────────────────────────────────────────────────────────────── */
 .badge {
-  font-family: var(--font-data);
+  font-family: var(--font-body);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: .08em;
-  padding: .15em .45em;
-  border-radius: var(--r-chip);
   text-transform: uppercase;
   white-space: nowrap;
   vertical-align: middle;
+  color: var(--dim);
 }
 /* ⑤ Chrome borders go neutral */
-.badge-web    { background: color-mix(in srgb,var(--dim) 10%,transparent); color: var(--paper);  border: 1px solid color-mix(in srgb,var(--dim) 28%,transparent); }
-.badge-telnet { background: color-mix(in srgb,var(--dim) 10%,transparent); color: var(--paper);  border: 1px solid color-mix(in srgb,var(--dim) 28%,transparent); }
-.badge-mcp    { background: color-mix(in srgb,var(--dim) 10%,transparent); color: var(--paper);  border: 1px solid color-mix(in srgb,var(--dim) 28%,transparent); }
-.badge-seed   { background: color-mix(in srgb,var(--dim) 10%,transparent); color: var(--dim);    border: 1px solid color-mix(in srgb,var(--dim) 20%,transparent); }
-/* On the inverted riser panel, badges invert with the panel */
-.hero-panel--riser .badge { background: color-mix(in srgb,var(--ink) 20%,transparent); color: var(--ink); border-color: color-mix(in srgb,var(--ink) 30%,transparent); }
+.badge-web, .badge-telnet, .badge-mcp { color: var(--paper); }
+.hero-panel--riser .badge { color: var(--ink); }
 
 /* ─────────────────────────────────────────────────────────────────────── */
 /* ① TICKER TAPE                                                           */
@@ -135,9 +132,10 @@ body.motion-paused .ticker-track { animation-play-state: paused !important; }
 
 .masthead-wordmark {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 500;
   font-size: clamp(2.4rem, 6vw, 4rem);
-  letter-spacing: .18em;
+  letter-spacing: -.01em;
+  text-wrap: balance;
   color: var(--paper);
   line-height: 1;
   padding: .65rem 1rem .5rem;  /* ① a touch more air */
@@ -204,7 +202,7 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 .clock {
   font-family: var(--font-data);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--amber);
   letter-spacing: .06em;
 }
@@ -212,7 +210,7 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 .wire-status {
   font-family: var(--font-data);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: .1em;
   color: var(--ember);
 }
@@ -224,8 +222,8 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 /* ② Phosphor glow behind the hero row */
 .hero-row-wrap {
   position: relative;
-  margin-top: 2rem;              /* ① air between masthead and hero */
-  margin-bottom: 2rem;           /* ① air between hero and board */
+  margin-top: 2.75rem;
+  margin-bottom: 2.75rem;
 }
 .hero-row-wrap::before {
   content: '';
@@ -279,7 +277,7 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 .hero-label {
   font-family: var(--font-data);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: .12em;
   color: var(--dim);
   text-transform: uppercase;
@@ -287,8 +285,11 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 .hero-panel--riser .hero-label { color: color-mix(in srgb, var(--ink) 60%, transparent); }
 
 .hero-pair {
-  font-family: var(--font-accent);
-  font-style: italic;
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: -.01em;
+  text-wrap: balance;
   font-size: 1.15rem;
   color: var(--paper);
   line-height: 1.2;
@@ -298,9 +299,10 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 
 /* ④ Hero numerals grow: ~56px */
 .hero-price {
-  font-family: var(--font-data);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   font-size: 3.5rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--amber);
   line-height: 1;
   letter-spacing: -.02em;
@@ -312,7 +314,7 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 .hero-delta {
   font-family: var(--font-data);
   font-size: .78rem;
-  font-weight: 600;
+  font-weight: 500;
   margin-top: .2rem;
   min-height: 1.1em;
 }
@@ -394,10 +396,11 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
   border-bottom: 1px solid var(--rule);
 }
 .market-panel-name {
-  font-family: var(--font-data);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .1em;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: .02em;
+  text-wrap: balance;
   color: var(--paper);          /* ⑤ was phosphor */
   text-transform: uppercase;
 }
@@ -487,9 +490,10 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 
 /* ④ Board price slightly smaller than v2 hero */
 .comm-price {
-  font-family: var(--font-data);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   font-size: 1.05rem;           /* ④ was 1.1rem */
-  font-weight: 600;
+  font-weight: 500;
   color: var(--amber);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.01em;
@@ -498,18 +502,17 @@ body.motion-paused .clock-dot { animation-play-state: paused !important; }
 
 /* Delta chip */
 .delta-chip {
-  font-family: var(--font-data);
-  font-size: .68rem;
-  font-weight: 600;
-  padding: .1em .4em;
-  border-radius: var(--r-chip);
+  font-family: var(--font-body);
+  font-size: .78rem;
+  font-weight: 500;
   white-space: nowrap;
-  letter-spacing: .02em;
+  letter-spacing: 0;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
-.delta-chip.up   { background: color-mix(in srgb,var(--phosphor) 14%,transparent); color: var(--phosphor); border: 1px solid color-mix(in srgb,var(--phosphor) 28%,transparent); }
-.delta-chip.down { background: color-mix(in srgb,var(--ember)    14%,transparent); color: var(--ember);    border: 1px solid color-mix(in srgb,var(--ember)    28%,transparent); }
-.delta-chip.flat { color: var(--dim); border: 1px solid var(--rule); }
+.delta-chip.up   { color: var(--phosphor); }
+.delta-chip.down { color: var(--ember); }
+.delta-chip.flat { color: var(--dim); }
 
 .comm-provenance {
   display: flex;
@@ -627,7 +630,7 @@ body.motion-paused .dispatch.flash { animation-play-state: paused !important; }
 /* ⑥ DISPATCH SLIP                                                         */
 /* ─────────────────────────────────────────────────────────────────────── */
 .dispatch-slip-wrap {
-  padding: 3rem 1.5rem 2.5rem;  /* ① doubled vertical */
+  padding: 3.75rem 1.5rem 3.25rem;
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
   background: var(--page);
@@ -660,10 +663,11 @@ body.motion-paused .dispatch.flash { animation-play-state: paused !important; }
   margin-top: 2px;
 }
 .slip-title {
-  font-family: var(--font-data);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .15em;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -.01em;
+  text-wrap: balance;
   color: var(--paper);
   text-transform: uppercase;
 }
@@ -692,7 +696,7 @@ body.motion-paused .dispatch.flash { animation-play-state: paused !important; }
 .slip-label {
   font-family: var(--font-data);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: .1em;
   color: var(--dim);
   text-transform: uppercase;
@@ -754,7 +758,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   border: none;
   border-radius: var(--r-chip);
   font-family: var(--font-data);
-  font-weight: 700;
+  font-weight: 500;
   font-size: .78rem;
   letter-spacing: .12em;
   padding: .7rem 1.75rem;
@@ -785,9 +789,9 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   user-select: none;
 
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 500;
   font-size: 18vw;
-  letter-spacing: .06em;
+  letter-spacing: -.01em;
   color: var(--rule);           /* ⑥ dark-green tonal, matches design spec */
   white-space: nowrap;
 }
@@ -815,19 +819,20 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
 .door:last-child { border-right: none; }
 
 .door-num {
-  font-family: var(--font-accent);
-  font-style: italic;
+  font-family: var(--font-display);
+  font-style: normal;
   font-size: 2.4rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--rule-strong);
   line-height: 1;
 }
 .door-badge { margin-bottom: .1rem; }
 .door-title {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: .9rem;
+  font-weight: 500;
+  font-size: 1rem;
   color: var(--paper);
+  text-wrap: balance;
 }
 .door-desc {
   font-size: .78rem;
@@ -876,7 +881,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   color: var(--dim);
   font-family: var(--font-data);
   font-size: .68rem;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: .1em;
   padding: .4rem .9rem;
   cursor: pointer;
@@ -950,7 +955,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
 }
 .history-row:last-child { border-bottom: none; }
 .history-time     { color: var(--dim); font-size: .68rem; }
-.history-price    { color: var(--amber); font-weight: 600; font-variant-numeric: tabular-nums; }
+.history-price    { color: var(--amber); font-weight: 500; font-variant-numeric: tabular-nums; }
 .history-unit     { color: var(--dim); }
 .history-reporter { color: var(--dim); font-size: .68rem; text-align: right; }
 .history-empty {
@@ -971,7 +976,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   border-bottom: 1px solid var(--rule);
   background: var(--panel);
   box-shadow: 0 12px 32px rgba(0,0,0,.35);
-  margin: 0 1.5rem 2rem;        /* left-right margin matches hero row */
+  margin: 0 1.5rem 2.75rem;
   border-radius: var(--r-panel);
   overflow: hidden;
 }
@@ -988,7 +993,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
 .fuel-label {
   font-family: var(--font-data);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: .12em;
   color: var(--dim);
   text-transform: uppercase;
@@ -1002,7 +1007,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
 .fuel-price {
   font-family: var(--font-data);
   font-size: 1.35rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--amber);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.01em;
@@ -1029,7 +1034,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   gap: .3rem;
   font-family: var(--font-data);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: .1em;
   color: var(--dim);
   text-transform: uppercase;
@@ -1059,7 +1064,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
 @media (max-width: 860px) {
   /* Masthead: compress, centre, one-row clock/badges */
   .masthead { padding-top: .9rem; }
-  .masthead-wordmark { font-size: 11.5vw; letter-spacing: .1em; }
+  .masthead-wordmark { font-size: 11.5vw; letter-spacing: -.01em; }
   .dateline {
     grid-template-columns: 1fr;
     text-align: center;
@@ -1221,7 +1226,7 @@ select.slip-input option { background: var(--panel); color: var(--paper); }
   .hero-panel { flex-basis: 88%; }
   .fuel-price { font-size: 1.12rem; }
   .comm-price { font-size: .98rem; }
-  .masthead-wordmark { font-size: 12vw; letter-spacing: .05em; }
+  .masthead-wordmark { font-size: 12vw; letter-spacing: -.01em; }
   .ticker-wrap { font-size: .72rem; }
   .tabbar { left: 10px; right: 10px; }
 }

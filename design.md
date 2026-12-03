@@ -134,3 +134,12 @@ Features are one tap away at all times — scrolling is for content within a
 view, never for navigation. Movers are a horizontal snap carousel (86% cards,
 next card peeking). Tab bar: blurred panel glass, phosphor active state,
 safe-area padding. Verified by per-tab screenshots with live data.
+
+## Typography discipline (2026-12-03, user rules — see AGENTS.md)
+Inter for body/data (tabular figures for prices), Space Grotesk for every
+heading. Weights 400/500 only. No italics in headings, no badges or chips —
+provenance and deltas are plain coloured text. Display type uses tight
+letter-spacing (-0.01em) and line-height 1; headings wrap balanced. Card
+titles 16px, section headings 20px, labels 11px. Sections breathe (2.75rem+).
+The pause-motion button was removed as an extra button; reduced-motion is
+still honoured via the OS media query in CSS.

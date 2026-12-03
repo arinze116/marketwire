@@ -555,28 +555,6 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
   });
 }
 
-// ── ⑦ MOTION TOGGLE ─────────────────────────────────────────────────────────
-// Honours prefers-reduced-motion as the initial state.
-{
-  const toggle = $('motionToggle');
-  // If the OS already requests reduced motion, start paused
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let paused = prefersReduced;
-
-  function applyMotion() {
-    document.body.classList.toggle('motion-paused', paused);
-    toggle.textContent   = paused ? 'RESUME MOTION' : 'PAUSE MOTION';
-    toggle.setAttribute('aria-pressed', String(paused));
-  }
-
-  applyMotion();
-
-  toggle.addEventListener('click', () => {
-    paused = !paused;
-    applyMotion();
-  });
-}
-
 // ── FX + FUEL SIGNALS ────────────────────────────────────────────────────────
 async function fetchSignals() {
   try {
