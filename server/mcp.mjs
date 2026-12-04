@@ -22,6 +22,10 @@ import {
  * @returns {{ handleRequest(req, res): Promise<void> }}
  */
 export function createMcpHandler(logInstance) {
+  // A fresh McpServer per request: an McpServer can connect to exactly one
+  // transport in its lifetime, so sharing one across requests throws
+  // "Already connected to a transport" on the second request of any session.
+  function buildServer() {
   const server = new McpServer({
     name:    'marketwire',
     version: '1.0.0',
@@ -107,15 +111,19 @@ export function createMcpHandler(logInstance) {
     },
   );
 
+  return server;
+  }
+
   /**
    * Handle one HTTP request for the /mcp endpoint.
-   * Uses stateless mode (new transport per request).
+   * Uses stateless mode (new server + transport per request).
    */
   async function handleRequest(req, res) {
+    const server = buildServer();
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined, // stateless
     });
-    res.on('close', () => transport.close());
+    res.on('close', () => { transport.close(); server.close(); });
     await server.connect(transport);
     await transport.handleRequest(req, res);
   }

@@ -213,7 +213,12 @@ seed-data generator in `server/core.mjs` expanding the board from 4 markets
 to 12 (data seeding only — the log, derive and validation logic is
 untouched); (3) the frontend design layer in `web/` (mobile app shell,
 typography system, and the gallery composition), written by the project
-manager to the user's direction and verified live. The backend system —
+manager to the user's direction and verified live; (4) an MCP session fix in
+`server/mcp.mjs` (4 Dec 2026): the handler shared one McpServer across
+requests, so every real MCP client session failed after the handshake with
+"Already connected to a transport" — the server is now built fresh per
+request, and a real client session (scripts/mcp-smoke-test.mjs) passes
+end-to-end against production. The backend system —
 core, doors, streaming, signals, tests — is Kiro's work.
 
 ---
